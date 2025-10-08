@@ -31,7 +31,7 @@ const Header = () => {
     <header className="fixed top-0 left-0 right-0 z-50 bg-card border-b border-border">
       <div className="container mx-auto px-4 h-16 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
-          <img src={ujuziLogo} alt="Ujuzi-AI" className="h-10 w-10" />
+          <img src={ujuziLogo} alt="Ujuzi-AI" className="h-10 w-10 rounded-lg bg-background dark:bg-muted p-1" />
           <span className="text-xl font-bold gradient-text">Ujuzi-AI</span>
         </Link>
 
