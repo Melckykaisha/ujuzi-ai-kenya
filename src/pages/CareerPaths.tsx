@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Header from "@/components/Header";
+import Footer from "@/components/Footer";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -74,10 +75,10 @@ const CareerPaths = () => {
   );
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       <Header />
       
-      <main className="pt-24 pb-8 px-4">
+      <main className="pt-24 pb-8 px-4 flex-grow">
         <div className="container mx-auto max-w-6xl">
           <div className="mb-8">
             <h1 className="text-4xl font-bold mb-4">Explore Career Paths</h1>
@@ -152,6 +153,8 @@ const CareerPaths = () => {
           )}
         </div>
       </main>
+      
+      <Footer />
     </div>
   );
 };

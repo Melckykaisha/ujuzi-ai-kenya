@@ -1,13 +1,14 @@
 import Header from "@/components/Header";
+import Footer from "@/components/Footer";
 import ChatInterface from "@/components/ChatInterface";
 import RecommendationsDashboard from "@/components/RecommendationsDashboard";
 
 const Index = () => {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       <Header />
       
-      <main className="pt-24 pb-8 px-4">
+      <main className="pt-24 pb-8 px-4 flex-grow">
         <div className="container mx-auto">
           {/* Welcome Section */}
           <div className="mb-8 text-center">
@@ -33,6 +34,8 @@ const Index = () => {
           </div>
         </div>
       </main>
+      
+      <Footer />
     </div>
   );
 };

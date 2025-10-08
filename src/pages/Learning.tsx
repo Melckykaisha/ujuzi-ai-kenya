@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Header from "@/components/Header";
+import Footer from "@/components/Footer";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -147,10 +148,10 @@ const Learning = () => {
   );
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       <Header />
       
-      <main className="pt-24 pb-8 px-4">
+      <main className="pt-24 pb-8 px-4 flex-grow">
         <div className="container mx-auto max-w-6xl">
           <div className="mb-8">
             <h1 className="text-4xl font-bold mb-4">Learning Resources</h1>
@@ -186,6 +187,8 @@ const Learning = () => {
           </Tabs>
         </div>
       </main>
+      
+      <Footer />
     </div>
   );
 };
