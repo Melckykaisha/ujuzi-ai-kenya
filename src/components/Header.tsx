@@ -64,7 +64,7 @@ const Header = () => {
               <Avatar>
                 <AvatarImage src="" alt="User" />
                 <AvatarFallback className="bg-primary text-primary-foreground">
-                  <User className="h-5 w-5" />
+                  JK
                 </AvatarFallback>
               </Avatar>
             </Button>
