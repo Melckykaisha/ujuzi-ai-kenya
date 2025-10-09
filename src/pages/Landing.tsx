@@ -56,7 +56,7 @@ const Landing = () => {
                 alt="Ujuzi-AI" 
                 className="h-12 rounded-lg"
               />
-              <span className="text-2xl font-bold">Ujuzi-AI</span>
+              <span className="text-2xl font-bold gradient-text">Ujuzi-AI</span>
             </Link>
           </div>
 
