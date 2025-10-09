@@ -247,7 +247,7 @@ const Landing = () => {
                 className="h-8 opacity-70"
               />
               <img 
-                src="https://d3njjcbhbojbot.cloudfront.net/api/utilities/v1/imageproxy/https://coursera_assets.s3.amazonaws.com/front-page-assets/badges/coursera-logo.png" 
+                src="/src/assets/coursera-logo.png" 
                 alt="Coursera" 
                 className="h-8 opacity-70"
               />
