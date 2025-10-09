@@ -50,12 +50,13 @@ const Landing = () => {
         <div className="w-full max-w-md">
           {/* Logo */}
           <div className="mb-8 text-center lg:text-left">
-            <Link to="/" className="inline-block">
+            <Link to="/" className="inline-flex items-center gap-3 mx-auto lg:mx-0">
               <img 
                 src="/src/assets/ujuzi-logo.png" 
                 alt="Ujuzi-AI" 
-                className="h-12 mx-auto lg:mx-0"
+                className="h-12 rounded-lg"
               />
+              <span className="text-2xl font-bold">Ujuzi-AI</span>
             </Link>
           </div>
 
