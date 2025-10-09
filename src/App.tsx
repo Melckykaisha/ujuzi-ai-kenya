@@ -9,6 +9,7 @@ import Index from "./pages/Index";
 import CareerPaths from "./pages/CareerPaths";
 import Learning from "./pages/Learning";
 import Profile from "./pages/Profile";
+import ProfileBuilder from "./pages/ProfileBuilder";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -26,6 +27,7 @@ const App = () => (
             <Route path="/career-paths" element={<CareerPaths />} />
             <Route path="/learning" element={<Learning />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/profile-builder" element={<ProfileBuilder />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

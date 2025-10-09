@@ -1,0 +1,454 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
+import { GraduationCap, Target, Heart, Rocket, CheckCircle, X } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+
+type ProfileData = {
+  academic: {
+    university: string;
+    degree: string;
+    graduationYear: string;
+    gpa: string;
+  };
+  skills: string[];
+  interests: string[];
+  goals: {
+    careerGoal: string;
+    targetIndustry: string;
+    timeframe: string;
+  };
+};
+
+const ProfileBuilder = () => {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [currentStep, setCurrentStep] = useState(0);
+  const [profileData, setProfileData] = useState<ProfileData>({
+    academic: {
+      university: "",
+      degree: "",
+      graduationYear: "",
+      gpa: "",
+    },
+    skills: [],
+    interests: [],
+    goals: {
+      careerGoal: "",
+      targetIndustry: "",
+      timeframe: "",
+    },
+  });
+
+  const [newSkill, setNewSkill] = useState("");
+  const [newInterest, setNewInterest] = useState("");
+
+  const steps = [
+    { id: 0, title: "Academic", icon: GraduationCap },
+    { id: 1, title: "Skills", icon: Target },
+    { id: 2, title: "Interests", icon: Heart },
+    { id: 3, title: "Goals", icon: Rocket },
+  ];
+
+  const progress = ((currentStep + 1) / steps.length) * 100;
+
+  const handleAddSkill = () => {
+    if (newSkill.trim() && !profileData.skills.includes(newSkill.trim())) {
+      setProfileData({
+        ...profileData,
+        skills: [...profileData.skills, newSkill.trim()],
+      });
+      setNewSkill("");
+    }
+  };
+
+  const handleRemoveSkill = (skill: string) => {
+    setProfileData({
+      ...profileData,
+      skills: profileData.skills.filter((s) => s !== skill),
+    });
+  };
+
+  const handleAddInterest = () => {
+    if (newInterest.trim() && !profileData.interests.includes(newInterest.trim())) {
+      setProfileData({
+        ...profileData,
+        interests: [...profileData.interests, newInterest.trim()],
+      });
+      setNewInterest("");
+    }
+  };
+
+  const handleRemoveInterest = (interest: string) => {
+    setProfileData({
+      ...profileData,
+      interests: profileData.interests.filter((i) => i !== interest),
+    });
+  };
+
+  const canProceed = () => {
+    switch (currentStep) {
+      case 0:
+        return (
+          profileData.academic.university &&
+          profileData.academic.degree &&
+          profileData.academic.graduationYear
+        );
+      case 1:
+        return profileData.skills.length >= 3;
+      case 2:
+        return profileData.interests.length >= 2;
+      case 3:
+        return (
+          profileData.goals.careerGoal &&
+          profileData.goals.targetIndustry &&
+          profileData.goals.timeframe
+        );
+      default:
+        return false;
+    }
+  };
+
+  const handleNext = () => {
+    if (currentStep < steps.length - 1) {
+      setCurrentStep(currentStep + 1);
+    }
+  };
+
+  const handleBack = () => {
+    if (currentStep > 0) {
+      setCurrentStep(currentStep - 1);
+    }
+  };
+
+  const handleComplete = () => {
+    // Save profile data (would normally be an API call)
+    console.log("Profile data:", profileData);
+    
+    toast({
+      title: "Profile Complete!",
+      description: "Your career profile has been created successfully.",
+    });
+    
+    navigate("/");
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5 flex items-center justify-center p-4">
+      <div className="w-full max-w-4xl">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold gradient-text mb-2">Build Your Profile</h1>
+          <p className="text-muted-foreground">
+            Complete your profile to get personalized career recommendations
+          </p>
+        </div>
+
+        {/* Progress Bar */}
+        <div className="mb-8">
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-sm font-medium text-muted-foreground">
+              Step {currentStep + 1} of {steps.length}
+            </span>
+            <span className="text-sm font-medium text-primary">{Math.round(progress)}%</span>
+          </div>
+          <Progress value={progress} className="h-2" />
+        </div>
+
+        {/* Tab Navigation */}
+        <div className="flex justify-center mb-8">
+          <div className="inline-flex bg-card rounded-lg p-2 card-shadow">
+            {steps.map((step) => {
+              const Icon = step.icon;
+              const isActive = currentStep === step.id;
+              const isCompleted = currentStep > step.id;
+              
+              return (
+                <button
+                  key={step.id}
+                  onClick={() => setCurrentStep(step.id)}
+                  className={`
+                    flex items-center gap-2 px-4 py-2 rounded-md transition-all
+                    ${isActive ? "bg-primary text-primary-foreground" : ""}
+                    ${isCompleted ? "bg-secondary/20 text-secondary" : ""}
+                    ${!isActive && !isCompleted ? "text-muted-foreground hover:bg-muted" : ""}
+                  `}
+                >
+                  {isCompleted ? (
+                    <CheckCircle className="w-5 h-5" />
+                  ) : (
+                    <Icon className="w-5 h-5" />
+                  )}
+                  <span className="hidden sm:inline font-medium">{step.title}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Content Card */}
+        <Card className="card-shadow mb-6">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              {(() => {
+                const StepIcon = steps[currentStep].icon;
+                return <StepIcon className="w-6 h-6 text-primary" />;
+              })()}
+              {steps[currentStep].title}
+            </CardTitle>
+            <CardDescription>
+              {currentStep === 0 && "Tell us about your educational background"}
+              {currentStep === 1 && "Add at least 3 skills you possess (technical or soft skills)"}
+              {currentStep === 2 && "What career areas interest you? (Add at least 2)"}
+              {currentStep === 3 && "Share your career aspirations and goals"}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {/* Academic Step */}
+            {currentStep === 0 && (
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="university">University / Institution *</Label>
+                  <Input
+                    id="university"
+                    placeholder="e.g., University of Nairobi"
+                    value={profileData.academic.university}
+                    onChange={(e) =>
+                      setProfileData({
+                        ...profileData,
+                        academic: { ...profileData.academic, university: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="degree">Degree / Program *</Label>
+                  <Input
+                    id="degree"
+                    placeholder="e.g., Bachelor of Science in Computer Science"
+                    value={profileData.academic.degree}
+                    onChange={(e) =>
+                      setProfileData({
+                        ...profileData,
+                        academic: { ...profileData.academic, degree: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="year">Graduation Year *</Label>
+                    <Input
+                      id="year"
+                      placeholder="e.g., 2024"
+                      value={profileData.academic.graduationYear}
+                      onChange={(e) =>
+                        setProfileData({
+                          ...profileData,
+                          academic: { ...profileData.academic, graduationYear: e.target.value },
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="gpa">GPA (Optional)</Label>
+                    <Input
+                      id="gpa"
+                      placeholder="e.g., 3.5"
+                      value={profileData.academic.gpa}
+                      onChange={(e) =>
+                        setProfileData({
+                          ...profileData,
+                          academic: { ...profileData.academic, gpa: e.target.value },
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Skills Step */}
+            {currentStep === 1 && (
+              <div className="space-y-4">
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Enter a skill (e.g., Python, Communication)"
+                    value={newSkill}
+                    onChange={(e) => setNewSkill(e.target.value)}
+                    onKeyPress={(e) => e.key === "Enter" && (e.preventDefault(), handleAddSkill())}
+                  />
+                  <Button type="button" onClick={handleAddSkill}>
+                    Add
+                  </Button>
+                </div>
+                <div className="flex flex-wrap gap-2 min-h-[100px] p-4 border border-dashed border-border rounded-lg">
+                  {profileData.skills.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      No skills added yet. Add at least 3 skills to continue.
+                    </p>
+                  ) : (
+                    profileData.skills.map((skill) => (
+                      <Badge
+                        key={skill}
+                        variant="secondary"
+                        className="text-sm py-1 px-3 flex items-center gap-2"
+                      >
+                        {skill}
+                        <X
+                          className="w-3 h-3 cursor-pointer hover:text-destructive"
+                          onClick={() => handleRemoveSkill(skill)}
+                        />
+                      </Badge>
+                    ))
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {profileData.skills.length} of 3 minimum skills added
+                </p>
+              </div>
+            )}
+
+            {/* Interests Step */}
+            {currentStep === 2 && (
+              <div className="space-y-4">
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Enter a career interest (e.g., Software Development)"
+                    value={newInterest}
+                    onChange={(e) => setNewInterest(e.target.value)}
+                    onKeyPress={(e) => e.key === "Enter" && (e.preventDefault(), handleAddInterest())}
+                  />
+                  <Button type="button" onClick={handleAddInterest}>
+                    Add
+                  </Button>
+                </div>
+                <div className="flex flex-wrap gap-2 min-h-[100px] p-4 border border-dashed border-border rounded-lg">
+                  {profileData.interests.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      No interests added yet. Add at least 2 interests to continue.
+                    </p>
+                  ) : (
+                    profileData.interests.map((interest) => (
+                      <Badge
+                        key={interest}
+                        variant="outline"
+                        className="text-sm py-1 px-3 flex items-center gap-2"
+                      >
+                        {interest}
+                        <X
+                          className="w-3 h-3 cursor-pointer hover:text-destructive"
+                          onClick={() => handleRemoveInterest(interest)}
+                        />
+                      </Badge>
+                    ))
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {profileData.interests.length} of 2 minimum interests added
+                </p>
+              </div>
+            )}
+
+            {/* Goals Step */}
+            {currentStep === 3 && (
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="career-goal">Career Goal *</Label>
+                  <Textarea
+                    id="career-goal"
+                    placeholder="What role or position are you aiming for? (e.g., Software Engineer at a tech company)"
+                    value={profileData.goals.careerGoal}
+                    onChange={(e) =>
+                      setProfileData({
+                        ...profileData,
+                        goals: { ...profileData.goals, careerGoal: e.target.value },
+                      })
+                    }
+                    rows={3}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="industry">Target Industry *</Label>
+                  <Input
+                    id="industry"
+                    placeholder="e.g., Technology, Finance, Healthcare"
+                    value={profileData.goals.targetIndustry}
+                    onChange={(e) =>
+                      setProfileData({
+                        ...profileData,
+                        goals: { ...profileData.goals, targetIndustry: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="timeframe">Timeframe *</Label>
+                  <Input
+                    id="timeframe"
+                    placeholder="e.g., Within 6 months, 1-2 years"
+                    value={profileData.goals.timeframe}
+                    onChange={(e) =>
+                      setProfileData({
+                        ...profileData,
+                        goals: { ...profileData.goals, timeframe: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Navigation Buttons */}
+        <div className="flex justify-between items-center">
+          <Button
+            variant="outline"
+            onClick={handleBack}
+            disabled={currentStep === 0}
+            className="btn-hover-lift"
+          >
+            Back
+          </Button>
+          
+          <div className="flex gap-2">
+            <Button
+              variant="ghost"
+              onClick={() => navigate("/")}
+              className="text-muted-foreground"
+            >
+              Skip for now
+            </Button>
+            
+            {currentStep < steps.length - 1 ? (
+              <Button
+                onClick={handleNext}
+                disabled={!canProceed()}
+                className="btn-hover-lift"
+              >
+                Next
+              </Button>
+            ) : (
+              <Button
+                onClick={handleComplete}
+                disabled={!canProceed()}
+                className="btn-hover-lift bg-secondary hover:bg-secondary/90"
+              >
+                Complete Profile
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ProfileBuilder;

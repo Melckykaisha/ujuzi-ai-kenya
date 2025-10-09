@@ -36,9 +36,9 @@ const Landing = () => {
       setIsLoading(false);
       toast({
         title: "Account created!",
-        description: "Welcome to Ujuzi-AI. Let's get started."
+        description: "Welcome to Ujuzi-AI. Let's build your profile."
       });
-      navigate("/");
+      navigate("/profile-builder");
     }, 1000);
   };
   return <div className="min-h-screen flex flex-col lg:flex-row">
