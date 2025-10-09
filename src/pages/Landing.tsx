@@ -7,55 +7,48 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CheckCircle, Sparkles, TrendingUp, Users } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-
 const Landing = () => {
   const navigate = useNavigate();
-  const { toast } = useToast();
+  const {
+    toast
+  } = useToast();
   const [isLoading, setIsLoading] = useState(false);
-
   const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
-    
+
     // Simulate authentication
     setTimeout(() => {
       setIsLoading(false);
       toast({
         title: "Welcome back!",
-        description: "You've successfully signed in.",
+        description: "You've successfully signed in."
       });
       navigate("/");
     }, 1000);
   };
-
   const handleSignUp = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
-    
+
     // Simulate registration
     setTimeout(() => {
       setIsLoading(false);
       toast({
         title: "Account created!",
-        description: "Welcome to Ujuzi-AI. Let's get started.",
+        description: "Welcome to Ujuzi-AI. Let's get started."
       });
       navigate("/");
     }, 1000);
   };
-
-  return (
-    <div className="min-h-screen flex flex-col lg:flex-row">
+  return <div className="min-h-screen flex flex-col lg:flex-row">
       {/* Left Side - Conversion Panel */}
       <div className="w-full lg:w-1/2 flex items-center justify-center p-8 bg-background">
         <div className="w-full max-w-md">
           {/* Logo */}
           <div className="mb-8 text-center lg:text-left">
-            <Link to="/" className="inline-flex items-center gap-3 mx-auto lg:mx-0">
-              <img 
-                src="/src/assets/ujuzi-logo.png" 
-                alt="Ujuzi-AI" 
-                className="h-12 rounded-lg"
-              />
+            <Link to="/" className="inline-flex items-center gap-3 lg:mx-0 mx-[130px]">
+              <img src="/src/assets/ujuzi-logo.png" alt="Ujuzi-AI" className="h-12 rounded-lg" />
               <span className="text-2xl font-bold gradient-text">Ujuzi-AI</span>
             </Link>
           </div>
@@ -80,34 +73,18 @@ const Landing = () => {
                   <form onSubmit={handleSignIn} className="space-y-4">
                     <div className="space-y-2">
                       <Label htmlFor="signin-email">Email</Label>
-                      <Input 
-                        id="signin-email" 
-                        type="email" 
-                        placeholder="john@example.com"
-                        required
-                      />
+                      <Input id="signin-email" type="email" placeholder="john@example.com" required />
                     </div>
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
                         <Label htmlFor="signin-password">Password</Label>
-                        <Link 
-                          to="/forgot-password" 
-                          className="text-sm text-primary hover:underline"
-                        >
+                        <Link to="/forgot-password" className="text-sm text-primary hover:underline">
                           Forgot Password?
                         </Link>
                       </div>
-                      <Input 
-                        id="signin-password" 
-                        type="password"
-                        required
-                      />
+                      <Input id="signin-password" type="password" required />
                     </div>
-                    <Button 
-                      type="submit" 
-                      className="w-full" 
-                      disabled={isLoading}
-                    >
+                    <Button type="submit" className="w-full" disabled={isLoading}>
                       {isLoading ? "Signing In..." : "Sign In"}
                     </Button>
                   </form>
@@ -128,35 +105,17 @@ const Landing = () => {
                   <form onSubmit={handleSignUp} className="space-y-4">
                     <div className="space-y-2">
                       <Label htmlFor="signup-name">Full Name</Label>
-                      <Input 
-                        id="signup-name" 
-                        type="text" 
-                        placeholder="John Kamau"
-                        required
-                      />
+                      <Input id="signup-name" type="text" placeholder="John Kamau" required />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="signup-email">Email</Label>
-                      <Input 
-                        id="signup-email" 
-                        type="email" 
-                        placeholder="john@example.com"
-                        required
-                      />
+                      <Input id="signup-email" type="email" placeholder="john@example.com" required />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="signup-password">Password</Label>
-                      <Input 
-                        id="signup-password" 
-                        type="password"
-                        required
-                      />
+                      <Input id="signup-password" type="password" required />
                     </div>
-                    <Button 
-                      type="submit" 
-                      className="w-full"
-                      disabled={isLoading}
-                    >
+                    <Button type="submit" className="w-full" disabled={isLoading}>
                       {isLoading ? "Creating Account..." : "Create Account"}
                     </Button>
                   </form>
@@ -191,11 +150,7 @@ const Landing = () => {
 
           {/* Hero Image */}
           <div className="mb-8 rounded-lg overflow-hidden shadow-lg">
-            <img 
-              src="/src/assets/hero-banner.jpg" 
-              alt="Career Success" 
-              className="w-full h-64 object-cover"
-            />
+            <img src="/src/assets/hero-banner.jpg" alt="Career Success" className="w-full h-64 object-cover" />
           </div>
 
           {/* Key Features/Benefits */}
@@ -241,22 +196,12 @@ const Landing = () => {
           <div className="pt-6 border-t border-border">
             <p className="text-sm text-muted-foreground mb-3">Trusted partners:</p>
             <div className="flex items-center gap-6">
-              <img 
-                src="https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_92x30dp.png" 
-                alt="Google" 
-                className="h-8 opacity-70"
-              />
-              <img 
-                src="/src/assets/coursera-logo.png" 
-                alt="Coursera" 
-                className="h-8 opacity-70"
-              />
+              <img src="https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_92x30dp.png" alt="Google" className="h-8 opacity-70" />
+              <img src="/src/assets/coursera-logo.png" alt="Coursera" className="h-8 opacity-70" />
             </div>
           </div>
         </div>
       </div>
-    </div>
-  );
+    </div>;
 };
-
 export default Landing;
