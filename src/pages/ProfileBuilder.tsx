@@ -163,7 +163,7 @@ const ProfileBuilder = () => {
 
         {/* Tab Navigation */}
         <div className="flex justify-center mb-8">
-          <div className="inline-flex bg-card rounded-lg p-2 card-shadow">
+          <div className="inline-flex gap-3 bg-card rounded-lg p-2 card-shadow">
             {steps.map((step) => {
               const Icon = step.icon;
               const isActive = currentStep === step.id;
