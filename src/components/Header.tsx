@@ -14,7 +14,7 @@ import { User, Settings, LogOut, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import ujuziLogo from "@/assets/ujuzi-logo.png";
 
-const Header = () => {
+const Header = ({ showNavigation = true }: { showNavigation?: boolean }) => {
   const location = useLocation();
   const { theme, setTheme } = useTheme();
   
@@ -35,18 +35,20 @@ const Header = () => {
           <span className="text-xl font-bold gradient-text">Ujuzi-AI</span>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-1">
-          {navItems.map((item) => (
-            <Link key={item.path} to={item.path}>
-              <Button
-                variant={isActive(item.path) ? "default" : "ghost"}
-                className="font-medium"
-              >
-                {item.name}
-              </Button>
-            </Link>
-          ))}
-        </nav>
+        {showNavigation && (
+          <nav className="hidden md:flex items-center gap-1">
+            {navItems.map((item) => (
+              <Link key={item.path} to={item.path}>
+                <Button
+                  variant={isActive(item.path) ? "default" : "ghost"}
+                  className="font-medium"
+                >
+                  {item.name}
+                </Button>
+              </Link>
+            ))}
+          </nav>
+        )}
 
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
