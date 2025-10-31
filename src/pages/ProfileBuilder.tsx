@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
 import Header from "@/components/Header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,8 @@ const ProfileBuilder = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [currentStep, setCurrentStep] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [profileData, setProfileData] = useState<ProfileData>({
     academic: {
       university: "",
@@ -49,6 +52,36 @@ const ProfileBuilder = () => {
 
   const [newSkill, setNewSkill] = useState("");
   const [newInterest, setNewInterest] = useState("");
+
+  useEffect(() => {
+    const checkAuthAndProfile = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        navigate("/auth");
+        return;
+      }
+
+      const { data: existingProfile } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("user_id", session.user.id)
+        .maybeSingle();
+
+      if (existingProfile) {
+        toast({
+          title: "Profile already exists",
+          description: "You have already completed your profile.",
+        });
+        navigate("/");
+        return;
+      }
+
+      setLoading(false);
+    };
+
+    checkAuthAndProfile();
+  }, [navigate, toast]);
 
   const steps = [
     { id: 0, title: "Academic", icon: GraduationCap },
@@ -128,17 +161,71 @@ const ProfileBuilder = () => {
     }
   };
 
-  const handleComplete = () => {
-    // Save profile data (would normally be an API call)
-    console.log("Profile data:", profileData);
+  const handleComplete = async () => {
+    setSaving(true);
     
-    toast({
-      title: "Profile Complete!",
-      description: "Your career profile has been created successfully.",
-    });
-    
-    navigate("/");
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        toast({
+          title: "Authentication required",
+          description: "Please log in to complete your profile.",
+          variant: "destructive",
+        });
+        navigate("/auth");
+        return;
+      }
+
+      const { error } = await supabase.from("profiles").insert({
+        user_id: session.user.id,
+        university: profileData.academic.university,
+        degree: profileData.academic.degree,
+        graduation_year: profileData.academic.graduationYear,
+        gpa: profileData.academic.gpa || null,
+        skills: profileData.skills,
+        interests: profileData.interests,
+        career_goal: profileData.goals.careerGoal,
+        target_industry: profileData.goals.targetIndustry,
+        timeframe: profileData.goals.timeframe,
+      });
+
+      if (error) {
+        toast({
+          title: "Error saving profile",
+          description: error.message,
+          variant: "destructive",
+        });
+        setSaving(false);
+        return;
+      }
+
+      toast({
+        title: "Profile Complete!",
+        description: "Your career profile has been created successfully.",
+      });
+      
+      navigate("/");
+    } catch (error) {
+      toast({
+        title: "Unexpected error",
+        description: "Something went wrong. Please try again.",
+        variant: "destructive",
+      });
+      setSaving(false);
+    }
   };
+
+  if (loading) {
+    return (
+      <>
+        <Header showNavigation={false} />
+        <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5 flex items-center justify-center">
+          <p className="text-muted-foreground">Loading...</p>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
@@ -441,10 +528,10 @@ const ProfileBuilder = () => {
             ) : (
               <Button
                 onClick={handleComplete}
-                disabled={!canProceed()}
+                disabled={!canProceed() || saving}
                 className="btn-hover-lift bg-secondary hover:bg-secondary/90"
               >
-                Complete Profile
+                {saving ? "Saving..." : "Complete Profile"}
               </Button>
             )}
           </div>

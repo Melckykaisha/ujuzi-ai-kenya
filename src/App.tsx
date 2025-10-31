@@ -11,6 +11,7 @@ import Learning from "./pages/Learning";
 import Profile from "./pages/Profile";
 import ProfileBuilder from "./pages/ProfileBuilder";
 import Settings from "./pages/Settings";
+import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -28,9 +29,10 @@ const App = () => (
             <Route path="/career-paths" element={<CareerPaths />} />
             <Route path="/learning" element={<Learning />} />
             <Route path="/profile" element={<Profile />} />
-          <Route path="/profile-builder" element={<ProfileBuilder />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route path="*" element={<NotFound />} />
+            <Route path="/profile-builder" element={<ProfileBuilder />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="/auth" element={<Auth />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
       </TooltipProvider>
