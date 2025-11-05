@@ -30,7 +30,7 @@ const Landing = () => {
     e.preventDefault();
     setIsLoading(true);
 
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
@@ -41,13 +41,33 @@ const Landing = () => {
         description: error.message,
         variant: "destructive",
       });
-    } else {
-      toast({
-        title: "Welcome back!",
-        description: "You've successfully signed in."
-      });
-      navigate("/");
+      setIsLoading(false);
+      return;
     }
+
+    // Check if user has a profile
+    if (data.user) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("user_id", data.user.id)
+        .single();
+
+      if (profile) {
+        toast({
+          title: "Welcome back!",
+          description: "You've successfully signed in."
+        });
+        navigate("/");
+      } else {
+        toast({
+          title: "Welcome!",
+          description: "Let's complete your profile."
+        });
+        navigate("/profile-builder");
+      }
+    }
+    
     setIsLoading(false);
   };
 
