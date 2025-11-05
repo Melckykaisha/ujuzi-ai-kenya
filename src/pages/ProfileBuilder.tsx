@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { z } from "zod";
 import Header from "@/components/Header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,22 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { GraduationCap, Target, Heart, Rocket, CheckCircle, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+
+const profileSchema = z.object({
+  academic: z.object({
+    university: z.string().trim().min(1, "University is required").max(200, "University name too long"),
+    degree: z.string().trim().min(1, "Degree is required").max(200, "Degree name too long"),
+    graduationYear: z.string().trim().min(4, "Invalid year").max(4, "Invalid year"),
+    gpa: z.string().trim().max(10, "GPA too long").optional(),
+  }),
+  skills: z.array(z.string().trim().min(1).max(100)).min(3, "Add at least 3 skills"),
+  interests: z.array(z.string().trim().min(1).max(100)).min(2, "Add at least 2 interests"),
+  goals: z.object({
+    careerGoal: z.string().trim().min(10, "Career goal too short").max(500, "Career goal too long"),
+    targetIndustry: z.string().trim().min(1, "Target industry is required").max(100, "Target industry too long"),
+    timeframe: z.string().trim().min(1, "Timeframe is required").max(100, "Timeframe too long"),
+  }),
+});
 
 type ProfileData = {
   academic: {
@@ -150,6 +167,14 @@ const ProfileBuilder = () => {
   };
 
   const handleNext = () => {
+    if (!canProceed()) {
+      toast({
+        title: "Incomplete section",
+        description: "Please complete all required fields before proceeding.",
+        variant: "destructive",
+      });
+      return;
+    }
     if (currentStep < steps.length - 1) {
       setCurrentStep(currentStep + 1);
     }
@@ -161,10 +186,43 @@ const ProfileBuilder = () => {
     }
   };
 
+  const isStepAccessible = (stepId: number) => {
+    if (stepId === 0) return true;
+    
+    // Check if all previous steps are complete
+    for (let i = 0; i < stepId; i++) {
+      const previousStep = currentStep;
+      const tempStep = i;
+      // Temporarily set step to check if it's complete
+      const tempCurrent = currentStep;
+      // Manual check for each step
+      if (i === 0 && !profileData.academic.university) return false;
+      if (i === 0 && !profileData.academic.degree) return false;
+      if (i === 0 && !profileData.academic.graduationYear) return false;
+      if (i === 1 && profileData.skills.length < 3) return false;
+      if (i === 2 && profileData.interests.length < 2) return false;
+    }
+    return true;
+  };
+
   const handleComplete = async () => {
     setSaving(true);
     
     try {
+      // Validate profile data
+      const validationResult = profileSchema.safeParse(profileData);
+      
+      if (!validationResult.success) {
+        const errorMessages = validationResult.error.errors.map(err => err.message).join(", ");
+        toast({
+          title: "Validation Error",
+          description: errorMessages,
+          variant: "destructive",
+        });
+        setSaving(false);
+        return;
+      }
+
       const { data: { session } } = await supabase.auth.getSession();
       
       if (!session) {
@@ -173,21 +231,22 @@ const ProfileBuilder = () => {
           description: "Please log in to complete your profile.",
           variant: "destructive",
         });
-        navigate("/auth");
+        navigate("/landing");
+        setSaving(false);
         return;
       }
 
       const { error } = await supabase.from("profiles").insert({
         user_id: session.user.id,
-        university: profileData.academic.university,
-        degree: profileData.academic.degree,
-        graduation_year: profileData.academic.graduationYear,
-        gpa: profileData.academic.gpa || null,
-        skills: profileData.skills,
-        interests: profileData.interests,
-        career_goal: profileData.goals.careerGoal,
-        target_industry: profileData.goals.targetIndustry,
-        timeframe: profileData.goals.timeframe,
+        university: profileData.academic.university.trim(),
+        degree: profileData.academic.degree.trim(),
+        graduation_year: profileData.academic.graduationYear.trim(),
+        gpa: profileData.academic.gpa?.trim() || null,
+        skills: profileData.skills.map(s => s.trim()),
+        interests: profileData.interests.map(i => i.trim()),
+        career_goal: profileData.goals.careerGoal.trim(),
+        target_industry: profileData.goals.targetIndustry.trim(),
+        timeframe: profileData.goals.timeframe.trim(),
       });
 
       if (error) {
@@ -262,12 +321,24 @@ const ProfileBuilder = () => {
               return (
                 <button
                   key={step.id}
-                  onClick={() => setCurrentStep(step.id)}
+                  onClick={() => {
+                    if (isStepAccessible(step.id)) {
+                      setCurrentStep(step.id);
+                    } else {
+                      toast({
+                        title: "Complete previous sections",
+                        description: "Please complete all previous sections before accessing this one.",
+                        variant: "destructive",
+                      });
+                    }
+                  }}
+                  disabled={!isStepAccessible(step.id)}
                   className={`
                     flex items-center gap-2 px-4 py-2 rounded-md transition-all
                     ${isActive ? "bg-primary text-primary-foreground" : ""}
                     ${isCompleted ? "bg-secondary/20 text-secondary" : ""}
                     ${!isActive && !isCompleted ? "text-muted-foreground hover:bg-muted" : ""}
+                    ${!isStepAccessible(step.id) ? "opacity-50 cursor-not-allowed" : ""}
                   `}
                 >
                   {isCompleted ? (
