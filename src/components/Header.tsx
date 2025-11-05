@@ -1,4 +1,4 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Switch } from "@/components/ui/switch";
@@ -12,10 +12,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { User, Settings, LogOut, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
+import { supabase } from "@/integrations/supabase/client";
 import ujuziLogo from "@/assets/ujuzi-logo.png";
 
 const Header = ({ showNavigation = true }: { showNavigation?: boolean }) => {
   const location = useLocation();
+  const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
   
   const navItems = [
@@ -26,6 +28,11 @@ const Header = ({ showNavigation = true }: { showNavigation?: boolean }) => {
   ];
 
   const isActive = (path: string) => location.pathname === path;
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    navigate("/landing");
+  };
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-card border-b border-border">
@@ -87,7 +94,7 @@ const Header = ({ showNavigation = true }: { showNavigation?: boolean }) => {
               </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-destructive">
+            <DropdownMenuItem className="text-destructive" onClick={handleLogout}>
               <LogOut className="mr-2 h-4 w-4" />
               <span>Log out</span>
             </DropdownMenuItem>
