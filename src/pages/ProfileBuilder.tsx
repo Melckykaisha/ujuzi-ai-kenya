@@ -10,14 +10,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { GraduationCap, Target, Heart, Rocket, CheckCircle, X } from "lucide-react";
+import { GraduationCap, Target, Heart, Rocket, CheckCircle, X, Briefcase } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const profileSchema = z.object({
-  personal: z.object({
-    fullName: z.string().trim().min(1, "Full name is required").max(200, "Name too long"),
-    email: z.string().trim().email("Invalid email address"),
-  }),
   academic: z.object({
     university: z.string().trim().min(1, "University is required").max(200, "University name too long"),
     degree: z.string().trim().min(1, "Degree is required").max(200, "Degree name too long"),
@@ -31,13 +27,24 @@ const profileSchema = z.object({
     targetIndustry: z.string().trim().min(1, "Target industry is required").max(100, "Target industry too long"),
     timeframe: z.string().trim().min(1, "Timeframe is required").max(100, "Timeframe too long"),
   }),
+  experiences: z.array(z.object({
+    companyName: z.string().trim().min(1).max(200),
+    jobTitle: z.string().trim().min(1).max(200),
+    startDate: z.string().trim().min(1),
+    endDate: z.string().trim().optional(),
+    description: z.string().trim().max(500).optional(),
+  })).optional(),
 });
 
+type WorkExperience = {
+  companyName: string;
+  jobTitle: string;
+  startDate: string;
+  endDate: string;
+  description: string;
+};
+
 type ProfileData = {
-  personal: {
-    fullName: string;
-    email: string;
-  };
   academic: {
     university: string;
     degree: string;
@@ -51,6 +58,7 @@ type ProfileData = {
     targetIndustry: string;
     timeframe: string;
   };
+  experiences: WorkExperience[];
 };
 
 const ProfileBuilder = () => {
@@ -60,10 +68,6 @@ const ProfileBuilder = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [profileData, setProfileData] = useState<ProfileData>({
-    personal: {
-      fullName: "",
-      email: "",
-    },
     academic: {
       university: "",
       degree: "",
@@ -77,10 +81,18 @@ const ProfileBuilder = () => {
       targetIndustry: "",
       timeframe: "",
     },
+    experiences: [],
   });
 
   const [newSkill, setNewSkill] = useState("");
   const [newInterest, setNewInterest] = useState("");
+  const [currentExperience, setCurrentExperience] = useState<WorkExperience>({
+    companyName: "",
+    jobTitle: "",
+    startDate: "",
+    endDate: "",
+    description: "",
+  });
 
   useEffect(() => {
     const checkAuthAndProfile = async () => {
@@ -113,10 +125,10 @@ const ProfileBuilder = () => {
   }, [navigate, toast]);
 
   const steps = [
-    { id: 0, title: "Personal", icon: GraduationCap },
-    { id: 1, title: "Academic", icon: GraduationCap },
-    { id: 2, title: "Skills", icon: Target },
-    { id: 3, title: "Interests", icon: Heart },
+    { id: 0, title: "Academic", icon: GraduationCap },
+    { id: 1, title: "Skills", icon: Target },
+    { id: 2, title: "Interests", icon: Heart },
+    { id: 3, title: "Experience", icon: Briefcase },
     { id: 4, title: "Goals", icon: Rocket },
   ];
 
@@ -156,23 +168,43 @@ const ProfileBuilder = () => {
     });
   };
 
+  const handleAddExperience = () => {
+    if (currentExperience.companyName.trim() && currentExperience.jobTitle.trim() && currentExperience.startDate.trim()) {
+      setProfileData({
+        ...profileData,
+        experiences: [...profileData.experiences, currentExperience],
+      });
+      setCurrentExperience({
+        companyName: "",
+        jobTitle: "",
+        startDate: "",
+        endDate: "",
+        description: "",
+      });
+    }
+  };
+
+  const handleRemoveExperience = (index: number) => {
+    setProfileData({
+      ...profileData,
+      experiences: profileData.experiences.filter((_, i) => i !== index),
+    });
+  };
+
   const canProceed = () => {
     switch (currentStep) {
       case 0:
-        return (
-          profileData.personal.fullName &&
-          profileData.personal.email
-        );
-      case 1:
         return (
           profileData.academic.university &&
           profileData.academic.degree &&
           profileData.academic.graduationYear
         );
-      case 2:
+      case 1:
         return profileData.skills.length >= 3;
-      case 3:
+      case 2:
         return profileData.interests.length >= 2;
+      case 3:
+        return true; // Experience is optional
       case 4:
         return (
           profileData.goals.careerGoal &&
@@ -207,18 +239,17 @@ const ProfileBuilder = () => {
   const isStepAccessible = (stepId: number) => {
     if (stepId === 0) return true;
     
-      // Check if all previous steps are complete
-      for (let i = 0; i < stepId; i++) {
-        // Manual check for each step
-        if (i === 0 && !profileData.personal.fullName) return false;
-        if (i === 0 && !profileData.personal.email) return false;
-        if (i === 1 && !profileData.academic.university) return false;
-        if (i === 1 && !profileData.academic.degree) return false;
-        if (i === 1 && !profileData.academic.graduationYear) return false;
-        if (i === 2 && profileData.skills.length < 3) return false;
-        if (i === 3 && profileData.interests.length < 2) return false;
-      }
-      return true;
+    // Check if all previous steps are complete
+    for (let i = 0; i < stepId; i++) {
+      // Manual check for each step
+      if (i === 0 && !profileData.academic.university) return false;
+      if (i === 0 && !profileData.academic.degree) return false;
+      if (i === 0 && !profileData.academic.graduationYear) return false;
+      if (i === 1 && profileData.skills.length < 3) return false;
+      if (i === 2 && profileData.interests.length < 2) return false;
+      // Step 3 (Experience) is optional, so no check needed
+    }
+    return true;
   };
 
   const handleComplete = async () => {
@@ -252,20 +283,59 @@ const ProfileBuilder = () => {
         return;
       }
 
-      const { error } = await supabase.from("profiles").insert({
-        user_id: session.user.id,
-        full_name: profileData.personal.fullName.trim(),
-        email: profileData.personal.email.trim(),
-        university: profileData.academic.university.trim(),
-        degree: profileData.academic.degree.trim(),
-        graduation_year: profileData.academic.graduationYear.trim(),
-        gpa: profileData.academic.gpa?.trim() || null,
-        skills: profileData.skills.map(s => s.trim()),
-        interests: profileData.interests.map(i => i.trim()),
-        career_goal: profileData.goals.careerGoal.trim(),
-        target_industry: profileData.goals.targetIndustry.trim(),
-        timeframe: profileData.goals.timeframe.trim(),
-      });
+      // Update profiles table
+      const { error: profileError } = await supabase
+        .from("profiles")
+        .update({
+          university: profileData.academic.university.trim(),
+          degree: profileData.academic.degree.trim(),
+          graduation_year: profileData.academic.graduationYear.trim(),
+          gpa: profileData.academic.gpa?.trim() || null,
+          skills: profileData.skills.map(s => s.trim()),
+          interests: profileData.interests.map(i => i.trim()),
+          career_goal: profileData.goals.careerGoal.trim(),
+          target_industry: profileData.goals.targetIndustry.trim(),
+          timeframe: profileData.goals.timeframe.trim(),
+        })
+        .eq("user_id", session.user.id);
+
+      if (profileError) {
+        toast({
+          title: "Error saving profile",
+          description: profileError.message,
+          variant: "destructive",
+        });
+        setSaving(false);
+        return;
+      }
+
+      // Insert work experiences if any
+      if (profileData.experiences.length > 0) {
+        const experiencesData = profileData.experiences.map(exp => ({
+          user_id: session.user.id,
+          company_name: exp.companyName.trim(),
+          job_title: exp.jobTitle.trim(),
+          start_date: exp.startDate.trim(),
+          end_date: exp.endDate?.trim() || null,
+          description: exp.description?.trim() || null,
+        }));
+
+        const { error: experiencesError } = await supabase
+          .from("work_experiences")
+          .insert(experiencesData);
+
+        if (experiencesError) {
+          toast({
+            title: "Error saving work experiences",
+            description: experiencesError.message,
+            variant: "destructive",
+          });
+          setSaving(false);
+          return;
+        }
+      }
+
+      const error = profileError;
 
       if (error) {
         toast({
@@ -382,51 +452,16 @@ const ProfileBuilder = () => {
               {steps[currentStep].title}
             </CardTitle>
             <CardDescription>
-              {currentStep === 0 && "Let's start with your basic information"}
-              {currentStep === 1 && "Tell us about your educational background"}
-              {currentStep === 2 && "Add at least 3 skills you possess (technical or soft skills)"}
-              {currentStep === 3 && "What career areas interest you? (Add at least 2)"}
+              {currentStep === 0 && "Tell us about your educational background"}
+              {currentStep === 1 && "Add at least 3 skills you possess (technical or soft skills)"}
+              {currentStep === 2 && "What career areas interest you? (Add at least 2)"}
+              {currentStep === 3 && "Add your work experience (optional - you can skip this)"}
               {currentStep === 4 && "Share your career aspirations and goals"}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            {/* Personal Info Step */}
-            {currentStep === 0 && (
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="fullName">Full Name *</Label>
-                  <Input
-                    id="fullName"
-                    placeholder="e.g., John Kamau"
-                    value={profileData.personal.fullName}
-                    onChange={(e) =>
-                      setProfileData({
-                        ...profileData,
-                        personal: { ...profileData.personal, fullName: e.target.value },
-                      })
-                    }
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email Address *</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="e.g., john.kamau@example.com"
-                    value={profileData.personal.email}
-                    onChange={(e) =>
-                      setProfileData({
-                        ...profileData,
-                        personal: { ...profileData.personal, email: e.target.value },
-                      })
-                    }
-                  />
-                </div>
-              </div>
-            )}
-
             {/* Academic Step */}
-            {currentStep === 1 && (
+            {currentStep === 0 && (
               <div className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="university">University / Institution *</Label>
@@ -490,7 +525,7 @@ const ProfileBuilder = () => {
             )}
 
             {/* Skills Step */}
-            {currentStep === 2 && (
+            {currentStep === 1 && (
               <div className="space-y-4">
                 <div className="flex gap-2">
                   <Input
@@ -531,7 +566,7 @@ const ProfileBuilder = () => {
             )}
 
             {/* Interests Step */}
-            {currentStep === 3 && (
+            {currentStep === 2 && (
               <div className="space-y-4">
                 <div className="flex gap-2">
                   <Input
@@ -567,6 +602,113 @@ const ProfileBuilder = () => {
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {profileData.interests.length} of 2 minimum interests added
+                </p>
+              </div>
+            )}
+
+            {/* Work Experience Step */}
+            {currentStep === 3 && (
+              <div className="space-y-4">
+                <div className="space-y-4 p-4 border border-dashed border-border rounded-lg">
+                  <div className="space-y-2">
+                    <Label htmlFor="company">Company Name *</Label>
+                    <Input
+                      id="company"
+                      placeholder="e.g., Safaricom PLC"
+                      value={currentExperience.companyName}
+                      onChange={(e) =>
+                        setCurrentExperience({ ...currentExperience, companyName: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="jobTitle">Job Title *</Label>
+                    <Input
+                      id="jobTitle"
+                      placeholder="e.g., Software Engineer Intern"
+                      value={currentExperience.jobTitle}
+                      onChange={(e) =>
+                        setCurrentExperience({ ...currentExperience, jobTitle: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="startDate">Start Date *</Label>
+                      <Input
+                        id="startDate"
+                        type="month"
+                        value={currentExperience.startDate}
+                        onChange={(e) =>
+                          setCurrentExperience({ ...currentExperience, startDate: e.target.value })
+                        }
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="endDate">End Date (Optional)</Label>
+                      <Input
+                        id="endDate"
+                        type="month"
+                        placeholder="Leave blank if current"
+                        value={currentExperience.endDate}
+                        onChange={(e) =>
+                          setCurrentExperience({ ...currentExperience, endDate: e.target.value })
+                        }
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="description">Description (Optional)</Label>
+                    <Textarea
+                      id="description"
+                      placeholder="Brief description of your role and achievements"
+                      value={currentExperience.description}
+                      onChange={(e) =>
+                        setCurrentExperience({ ...currentExperience, description: e.target.value })
+                      }
+                      rows={3}
+                    />
+                  </div>
+                  <Button type="button" onClick={handleAddExperience} className="w-full">
+                    Add Experience
+                  </Button>
+                </div>
+                
+                {/* List of added experiences */}
+                {profileData.experiences.length > 0 && (
+                  <div className="space-y-2">
+                    <Label>Added Experiences</Label>
+                    <div className="space-y-2">
+                      {profileData.experiences.map((exp, index) => (
+                        <div
+                          key={index}
+                          className="p-3 border border-border rounded-lg flex justify-between items-start"
+                        >
+                          <div className="flex-1">
+                            <p className="font-medium">{exp.jobTitle}</p>
+                            <p className="text-sm text-muted-foreground">{exp.companyName}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {exp.startDate} - {exp.endDate || "Present"}
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleRemoveExperience(index)}
+                          >
+                            <X className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                
+                <p className="text-xs text-muted-foreground">
+                  {profileData.experiences.length === 0 
+                    ? "No experience added yet. This section is optional - you can skip it if you don't have any work experience."
+                    : `${profileData.experiences.length} experience(s) added`}
                 </p>
               </div>
             )}

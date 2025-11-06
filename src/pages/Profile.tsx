@@ -26,6 +26,14 @@ const Profile = () => {
     careerGoal: string;
     targetIndustry: string;
     timeframe: string;
+    workExperiences?: Array<{
+      id: string;
+      companyName: string;
+      jobTitle: string;
+      startDate: string;
+      endDate?: string;
+      description?: string;
+    }>;
   } | null>(null);
 
   useEffect(() => {
@@ -46,6 +54,13 @@ const Profile = () => {
         if (error) throw error;
 
         if (data) {
+          // Fetch work experiences
+          const { data: experiences } = await supabase
+            .from("work_experiences")
+            .select("*")
+            .eq("user_id", user.id)
+            .order("start_date", { ascending: false });
+
           setUserProfile({
             name: data.full_name,
             email: data.email || user.email || "",
@@ -58,6 +73,14 @@ const Profile = () => {
             careerGoal: data.career_goal,
             targetIndustry: data.target_industry,
             timeframe: data.timeframe,
+            workExperiences: experiences?.map(exp => ({
+              id: exp.id,
+              companyName: exp.company_name,
+              jobTitle: exp.job_title,
+              startDate: exp.start_date,
+              endDate: exp.end_date || undefined,
+              description: exp.description || undefined,
+            })) || [],
           });
         }
       } catch (error) {
@@ -211,6 +234,33 @@ const Profile = () => {
               </div>
             </CardContent>
           </Card>
+
+          {/* Work Experience - Only show if user has added experiences */}
+          {userProfile.workExperiences && userProfile.workExperiences.length > 0 && (
+            <Card className="card-shadow mb-6">
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <Briefcase className="h-5 w-5 text-primary" />
+                  <CardTitle>Work Experience</CardTitle>
+                </div>
+                <CardDescription>Professional background</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {userProfile.workExperiences.map((exp) => (
+                  <div key={exp.id} className="border-l-2 border-primary pl-4">
+                    <h4 className="font-semibold">{exp.jobTitle}</h4>
+                    <p className="text-sm text-muted-foreground">{exp.companyName}</p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {exp.startDate} - {exp.endDate || "Present"}
+                    </p>
+                    {exp.description && (
+                      <p className="text-sm mt-2">{exp.description}</p>
+                    )}
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
 
           {/* Career Goals */}
           <Card className="card-shadow">
