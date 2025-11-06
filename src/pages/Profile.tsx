@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -5,25 +7,100 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { User, GraduationCap, Briefcase, Target, Download } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 const Profile = () => {
-  const userProfile = {
-    name: "John Kamau",
-    email: "john.kamau@example.com",
-    university: "University of Nairobi",
-    degree: "Bachelor of Science in Computer Science",
-    graduationYear: "2024",
-    skills: ["JavaScript", "React", "Python", "SQL", "Git", "Problem Solving"],
-    interests: ["Software Development", "Data Analysis", "AI & Machine Learning"],
-    experience: [
-      {
-        title: "Intern Developer",
-        company: "Tech Startup Kenya",
-        period: "Jan 2024 - Jun 2024",
-        description: "Built web applications using React and Node.js",
-      },
-    ],
-  };
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(true);
+  const [userProfile, setUserProfile] = useState<{
+    name: string;
+    email: string;
+    university: string;
+    degree: string;
+    graduationYear: string;
+    gpa?: string;
+    skills: string[];
+    interests: string[];
+    careerGoal: string;
+    targetIndustry: string;
+    timeframe: string;
+  } | null>(null);
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          navigate("/landing");
+          return;
+        }
+
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("*")
+          .eq("user_id", user.id)
+          .single();
+
+        if (error) throw error;
+
+        if (data) {
+          setUserProfile({
+            name: data.full_name,
+            email: data.email || user.email || "",
+            university: data.university,
+            degree: data.degree,
+            graduationYear: data.graduation_year,
+            gpa: data.gpa || undefined,
+            skills: data.skills,
+            interests: data.interests,
+            careerGoal: data.career_goal,
+            targetIndustry: data.target_industry,
+            timeframe: data.timeframe,
+          });
+        }
+      } catch (error) {
+        console.error("Error fetching profile:", error);
+        toast({
+          title: "Error",
+          description: "Failed to load profile data",
+          variant: "destructive",
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProfile();
+  }, [navigate, toast]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col">
+        <Header />
+        <main className="pt-24 pb-8 px-4 flex-grow flex items-center justify-center">
+          <p className="text-muted-foreground">Loading profile...</p>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (!userProfile) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col">
+        <Header />
+        <main className="pt-24 pb-8 px-4 flex-grow flex items-center justify-center">
+          <div className="text-center">
+            <p className="text-muted-foreground mb-4">No profile found</p>
+            <Button onClick={() => navigate("/profile-builder")}>Create Profile</Button>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -86,6 +163,12 @@ const Profile = () => {
                 <p className="text-sm text-muted-foreground">Graduation Year</p>
                 <p className="font-medium">{userProfile.graduationYear}</p>
               </div>
+              {userProfile.gpa && (
+                <div>
+                  <p className="text-sm text-muted-foreground">GPA</p>
+                  <p className="font-medium">{userProfile.gpa}</p>
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -129,21 +212,28 @@ const Profile = () => {
             </CardContent>
           </Card>
 
-          {/* Experience */}
+          {/* Career Goals */}
           <Card className="card-shadow">
             <CardHeader>
-              <CardTitle>Experience</CardTitle>
-              <CardDescription>Your work and internship history</CardDescription>
+              <div className="flex items-center gap-2">
+                <Target className="h-5 w-5 text-primary" />
+                <CardTitle>Career Goals</CardTitle>
+              </div>
+              <CardDescription>Your professional objectives</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              {userProfile.experience.map((exp, index) => (
-                <div key={index} className="border-l-2 border-primary pl-4">
-                  <h3 className="font-semibold">{exp.title}</h3>
-                  <p className="text-sm text-muted-foreground">{exp.company}</p>
-                  <p className="text-sm text-muted-foreground mb-2">{exp.period}</p>
-                  <p className="text-sm">{exp.description}</p>
-                </div>
-              ))}
+            <CardContent className="space-y-3">
+              <div>
+                <p className="text-sm text-muted-foreground">Career Goal</p>
+                <p className="font-medium">{userProfile.careerGoal}</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Target Industry</p>
+                <p className="font-medium">{userProfile.targetIndustry}</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Timeframe</p>
+                <p className="font-medium">{userProfile.timeframe}</p>
+              </div>
             </CardContent>
           </Card>
         </div>

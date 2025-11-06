@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -19,6 +20,32 @@ const Header = ({ showNavigation = true }: { showNavigation?: boolean }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
+  const [userInitials, setUserInitials] = useState("U");
+
+  useEffect(() => {
+    const fetchUserName = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data } = await supabase
+          .from("profiles")
+          .select("full_name")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        
+        if (data?.full_name) {
+          const initials = data.full_name
+            .split(" ")
+            .map((n: string) => n[0])
+            .join("")
+            .toUpperCase()
+            .slice(0, 2);
+          setUserInitials(initials);
+        }
+      }
+    };
+
+    fetchUserName();
+  }, []);
   
   const navItems = [
     { name: "Home", path: "/" },
@@ -73,7 +100,7 @@ const Header = ({ showNavigation = true }: { showNavigation?: boolean }) => {
               <Avatar>
                 <AvatarImage src="" alt="User" />
                 <AvatarFallback className="bg-primary text-primary-foreground">
-                  JK
+                  {userInitials}
                 </AvatarFallback>
               </Avatar>
             </Button>

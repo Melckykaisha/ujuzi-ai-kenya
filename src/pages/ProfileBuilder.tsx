@@ -14,6 +14,10 @@ import { GraduationCap, Target, Heart, Rocket, CheckCircle, X } from "lucide-rea
 import { useToast } from "@/hooks/use-toast";
 
 const profileSchema = z.object({
+  personal: z.object({
+    fullName: z.string().trim().min(1, "Full name is required").max(200, "Name too long"),
+    email: z.string().trim().email("Invalid email address"),
+  }),
   academic: z.object({
     university: z.string().trim().min(1, "University is required").max(200, "University name too long"),
     degree: z.string().trim().min(1, "Degree is required").max(200, "Degree name too long"),
@@ -30,6 +34,10 @@ const profileSchema = z.object({
 });
 
 type ProfileData = {
+  personal: {
+    fullName: string;
+    email: string;
+  };
   academic: {
     university: string;
     degree: string;
@@ -52,6 +60,10 @@ const ProfileBuilder = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [profileData, setProfileData] = useState<ProfileData>({
+    personal: {
+      fullName: "",
+      email: "",
+    },
     academic: {
       university: "",
       degree: "",
@@ -101,10 +113,11 @@ const ProfileBuilder = () => {
   }, [navigate, toast]);
 
   const steps = [
-    { id: 0, title: "Academic", icon: GraduationCap },
-    { id: 1, title: "Skills", icon: Target },
-    { id: 2, title: "Interests", icon: Heart },
-    { id: 3, title: "Goals", icon: Rocket },
+    { id: 0, title: "Personal", icon: GraduationCap },
+    { id: 1, title: "Academic", icon: GraduationCap },
+    { id: 2, title: "Skills", icon: Target },
+    { id: 3, title: "Interests", icon: Heart },
+    { id: 4, title: "Goals", icon: Rocket },
   ];
 
   const progress = ((currentStep + 1) / steps.length) * 100;
@@ -147,15 +160,20 @@ const ProfileBuilder = () => {
     switch (currentStep) {
       case 0:
         return (
+          profileData.personal.fullName &&
+          profileData.personal.email
+        );
+      case 1:
+        return (
           profileData.academic.university &&
           profileData.academic.degree &&
           profileData.academic.graduationYear
         );
-      case 1:
-        return profileData.skills.length >= 3;
       case 2:
-        return profileData.interests.length >= 2;
+        return profileData.skills.length >= 3;
       case 3:
+        return profileData.interests.length >= 2;
+      case 4:
         return (
           profileData.goals.careerGoal &&
           profileData.goals.targetIndustry &&
@@ -189,20 +207,18 @@ const ProfileBuilder = () => {
   const isStepAccessible = (stepId: number) => {
     if (stepId === 0) return true;
     
-    // Check if all previous steps are complete
-    for (let i = 0; i < stepId; i++) {
-      const previousStep = currentStep;
-      const tempStep = i;
-      // Temporarily set step to check if it's complete
-      const tempCurrent = currentStep;
-      // Manual check for each step
-      if (i === 0 && !profileData.academic.university) return false;
-      if (i === 0 && !profileData.academic.degree) return false;
-      if (i === 0 && !profileData.academic.graduationYear) return false;
-      if (i === 1 && profileData.skills.length < 3) return false;
-      if (i === 2 && profileData.interests.length < 2) return false;
-    }
-    return true;
+      // Check if all previous steps are complete
+      for (let i = 0; i < stepId; i++) {
+        // Manual check for each step
+        if (i === 0 && !profileData.personal.fullName) return false;
+        if (i === 0 && !profileData.personal.email) return false;
+        if (i === 1 && !profileData.academic.university) return false;
+        if (i === 1 && !profileData.academic.degree) return false;
+        if (i === 1 && !profileData.academic.graduationYear) return false;
+        if (i === 2 && profileData.skills.length < 3) return false;
+        if (i === 3 && profileData.interests.length < 2) return false;
+      }
+      return true;
   };
 
   const handleComplete = async () => {
@@ -238,6 +254,8 @@ const ProfileBuilder = () => {
 
       const { error } = await supabase.from("profiles").insert({
         user_id: session.user.id,
+        full_name: profileData.personal.fullName.trim(),
+        email: profileData.personal.email.trim(),
         university: profileData.academic.university.trim(),
         degree: profileData.academic.degree.trim(),
         graduation_year: profileData.academic.graduationYear.trim(),
@@ -364,15 +382,51 @@ const ProfileBuilder = () => {
               {steps[currentStep].title}
             </CardTitle>
             <CardDescription>
-              {currentStep === 0 && "Tell us about your educational background"}
-              {currentStep === 1 && "Add at least 3 skills you possess (technical or soft skills)"}
-              {currentStep === 2 && "What career areas interest you? (Add at least 2)"}
-              {currentStep === 3 && "Share your career aspirations and goals"}
+              {currentStep === 0 && "Let's start with your basic information"}
+              {currentStep === 1 && "Tell us about your educational background"}
+              {currentStep === 2 && "Add at least 3 skills you possess (technical or soft skills)"}
+              {currentStep === 3 && "What career areas interest you? (Add at least 2)"}
+              {currentStep === 4 && "Share your career aspirations and goals"}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            {/* Academic Step */}
+            {/* Personal Info Step */}
             {currentStep === 0 && (
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="fullName">Full Name *</Label>
+                  <Input
+                    id="fullName"
+                    placeholder="e.g., John Kamau"
+                    value={profileData.personal.fullName}
+                    onChange={(e) =>
+                      setProfileData({
+                        ...profileData,
+                        personal: { ...profileData.personal, fullName: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email Address *</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="e.g., john.kamau@example.com"
+                    value={profileData.personal.email}
+                    onChange={(e) =>
+                      setProfileData({
+                        ...profileData,
+                        personal: { ...profileData.personal, email: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Academic Step */}
+            {currentStep === 1 && (
               <div className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="university">University / Institution *</Label>
@@ -436,7 +490,7 @@ const ProfileBuilder = () => {
             )}
 
             {/* Skills Step */}
-            {currentStep === 1 && (
+            {currentStep === 2 && (
               <div className="space-y-4">
                 <div className="flex gap-2">
                   <Input
@@ -477,7 +531,7 @@ const ProfileBuilder = () => {
             )}
 
             {/* Interests Step */}
-            {currentStep === 2 && (
+            {currentStep === 3 && (
               <div className="space-y-4">
                 <div className="flex gap-2">
                   <Input
@@ -518,7 +572,7 @@ const ProfileBuilder = () => {
             )}
 
             {/* Goals Step */}
-            {currentStep === 3 && (
+            {currentStep === 4 && (
               <div className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="career-goal">Career Goal *</Label>

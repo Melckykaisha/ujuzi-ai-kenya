@@ -20,6 +20,8 @@ export type Database = {
           completed_at: string
           created_at: string
           degree: string
+          email: string | null
+          full_name: string
           gpa: string | null
           graduation_year: string
           id: string
@@ -35,6 +37,8 @@ export type Database = {
           completed_at?: string
           created_at?: string
           degree: string
+          email?: string | null
+          full_name?: string
           gpa?: string | null
           graduation_year: string
           id?: string
@@ -50,6 +54,8 @@ export type Database = {
           completed_at?: string
           created_at?: string
           degree?: string
+          email?: string | null
+          full_name?: string
           gpa?: string | null
           graduation_year?: string
           id?: string
