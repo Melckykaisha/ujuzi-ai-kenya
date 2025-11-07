@@ -17,31 +17,7 @@ const Landing = () => {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
 
-  useEffect(() => {
-    // Check if user is already logged in and has completed profile
-    const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      if (session) {
-        // Check if user has completed their profile
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("university, degree, graduation_year")
-          .eq("user_id", session.user.id)
-          .single();
-
-        // If profile exists and has required fields, go to main page
-        if (profile && profile.university && profile.degree && profile.graduation_year) {
-          navigate("/");
-        } else {
-          // Otherwise, go to profile builder
-          navigate("/profile-builder");
-        }
-      }
-    };
-
-    checkSession();
-  }, [navigate]);
+  // No auto-redirect on mount - let users choose to sign in or sign up
 
   const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -62,21 +38,23 @@ const Landing = () => {
       return;
     }
 
-    // Check if user has a profile
+    // Check if user has completed their profile
     if (data.user) {
       const { data: profile } = await supabase
         .from("profiles")
-        .select("id")
+        .select("university, degree, graduation_year")
         .eq("user_id", data.user.id)
         .single();
 
-      if (profile) {
+      // If profile exists and has required fields, go to main page
+      if (profile && profile.university && profile.degree && profile.graduation_year) {
         toast({
           title: "Welcome back!",
           description: "You've successfully signed in."
         });
         navigate("/");
       } else {
+        // Profile incomplete, go to profile builder
         toast({
           title: "Welcome!",
           description: "Let's complete your profile."
@@ -99,7 +77,7 @@ const Landing = () => {
       email,
       password,
       options: {
-        emailRedirectTo: `${window.location.origin}/`,
+        emailRedirectTo: `${window.location.origin}/profile-builder`,
         data: {
           full_name: name,
         },
@@ -116,16 +94,13 @@ const Landing = () => {
       return;
     }
 
-    // Only navigate if we actually created a new user
+    // Always navigate new users to profile builder
     if (data.user) {
       toast({
         title: "Account created!",
         description: "Welcome to Ujuzi-AI. Let's build your profile."
       });
-      // Wait a moment for the profile to be created by the trigger
-      setTimeout(() => {
-        navigate("/profile-builder");
-      }, 500);
+      navigate("/profile-builder");
     }
     
     setIsLoading(false);
