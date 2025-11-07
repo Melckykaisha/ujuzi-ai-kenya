@@ -16,54 +16,54 @@ export type Database = {
     Tables: {
       profiles: {
         Row: {
-          career_goal: string
+          career_goal: string | null
           completed_at: string
           created_at: string
-          degree: string
+          degree: string | null
           email: string | null
           full_name: string
           gpa: string | null
-          graduation_year: string
+          graduation_year: string | null
           id: string
           interests: string[]
           skills: string[]
-          target_industry: string
-          timeframe: string
-          university: string
+          target_industry: string | null
+          timeframe: string | null
+          university: string | null
           user_id: string
         }
         Insert: {
-          career_goal: string
+          career_goal?: string | null
           completed_at?: string
           created_at?: string
-          degree: string
+          degree?: string | null
           email?: string | null
           full_name?: string
           gpa?: string | null
-          graduation_year: string
+          graduation_year?: string | null
           id?: string
           interests?: string[]
           skills?: string[]
-          target_industry: string
-          timeframe: string
-          university: string
+          target_industry?: string | null
+          timeframe?: string | null
+          university?: string | null
           user_id: string
         }
         Update: {
-          career_goal?: string
+          career_goal?: string | null
           completed_at?: string
           created_at?: string
-          degree?: string
+          degree?: string | null
           email?: string | null
           full_name?: string
           gpa?: string | null
-          graduation_year?: string
+          graduation_year?: string | null
           id?: string
           interests?: string[]
           skills?: string[]
-          target_industry?: string
-          timeframe?: string
-          university?: string
+          target_industry?: string | null
+          timeframe?: string | null
+          university?: string | null
           user_id?: string
         }
         Relationships: []
