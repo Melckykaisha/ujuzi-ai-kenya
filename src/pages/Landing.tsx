@@ -18,10 +18,23 @@ const Landing = () => {
   const [name, setName] = useState("");
 
   useEffect(() => {
-    // Check if user is already logged in
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    // Check if user is already logged in and has completed profile
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session) {
-        navigate("/");
+        // Check if user has completed their profile
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("university, degree, graduation_year")
+          .eq("user_id", session.user.id)
+          .single();
+
+        // If profile exists and has required fields, go to main page
+        if (profile && profile.university && profile.degree && profile.graduation_year) {
+          navigate("/");
+        } else {
+          // Otherwise, go to profile builder
+          navigate("/profile-builder");
+        }
       }
     });
   }, [navigate]);
