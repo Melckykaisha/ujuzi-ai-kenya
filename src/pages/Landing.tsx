@@ -19,7 +19,9 @@ const Landing = () => {
 
   useEffect(() => {
     // Check if user is already logged in and has completed profile
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
+    const checkSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      
       if (session) {
         // Check if user has completed their profile
         const { data: profile } = await supabase
@@ -36,7 +38,9 @@ const Landing = () => {
           navigate("/profile-builder");
         }
       }
-    });
+    };
+
+    checkSession();
   }, [navigate]);
 
   const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -88,7 +92,10 @@ const Landing = () => {
     e.preventDefault();
     setIsLoading(true);
 
-    const { error } = await supabase.auth.signUp({
+    // First, ensure we're signed out to avoid conflicts
+    await supabase.auth.signOut();
+
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -105,13 +112,22 @@ const Landing = () => {
         description: error.message,
         variant: "destructive",
       });
-    } else {
+      setIsLoading(false);
+      return;
+    }
+
+    // Only navigate if we actually created a new user
+    if (data.user) {
       toast({
         title: "Account created!",
         description: "Welcome to Ujuzi-AI. Let's build your profile."
       });
-      navigate("/profile-builder");
+      // Wait a moment for the profile to be created by the trigger
+      setTimeout(() => {
+        navigate("/profile-builder");
+      }, 500);
     }
+    
     setIsLoading(false);
   };
   return <div className="min-h-screen flex flex-col lg:flex-row">
