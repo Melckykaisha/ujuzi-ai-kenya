@@ -777,16 +777,7 @@ const ProfileBuilder = () => {
             Back
           </Button>
           
-          <div className="flex gap-2">
-            <Button
-              variant="ghost"
-              onClick={() => navigate("/")}
-              className="text-muted-foreground"
-            >
-              Skip for now
-            </Button>
-            
-            {currentStep < steps.length - 1 ? (
+          {currentStep < steps.length - 1 ? (
               <Button
                 onClick={handleNext}
                 disabled={!canProceed()}
@@ -803,7 +794,6 @@ const ProfileBuilder = () => {
                 {saving ? "Saving..." : "Complete Profile"}
               </Button>
             )}
-          </div>
         </div>
         </div>
       </div>
