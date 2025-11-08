@@ -206,7 +206,7 @@ const ProfileBuilder = () => {
       case 2:
         return profileData.interests.length >= 2;
       case 3:
-        return true; // Experience is optional
+        return profileData.experiences.length >= 1;
       case 4:
         return (
           profileData.goals.careerGoal &&
@@ -249,7 +249,7 @@ const ProfileBuilder = () => {
       if (i === 0 && !profileData.academic.graduationYear) return false;
       if (i === 1 && profileData.skills.length < 3) return false;
       if (i === 2 && profileData.interests.length < 2) return false;
-      // Step 3 (Experience) is optional, so no check needed
+      if (i === 3 && profileData.experiences.length < 1) return false;
     }
     return true;
   };
@@ -457,7 +457,7 @@ const ProfileBuilder = () => {
               {currentStep === 0 && "Tell us about your educational background"}
               {currentStep === 1 && "Add at least 3 skills you possess (technical or soft skills)"}
               {currentStep === 2 && "What career areas interest you? (Add at least 2)"}
-              {currentStep === 3 && "Add your work experience (optional - you can skip this)"}
+              {currentStep === 3 && "Add at least one work experience"}
               {currentStep === 4 && "Share your career aspirations and goals"}
             </CardDescription>
           </CardHeader>
@@ -709,7 +709,7 @@ const ProfileBuilder = () => {
                 
                 <p className="text-xs text-muted-foreground">
                   {profileData.experiences.length === 0 
-                    ? "No experience added yet. This section is optional - you can skip it if you don't have any work experience."
+                    ? "No experience added yet. Please add at least one work experience to continue."
                     : `${profileData.experiences.length} experience(s) added`}
                 </p>
               </div>
