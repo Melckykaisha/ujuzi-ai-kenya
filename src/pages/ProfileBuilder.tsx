@@ -103,13 +103,15 @@ const ProfileBuilder = () => {
         return;
       }
 
+      // Check if profile is complete (has required fields filled)
       const { data: existingProfile } = await supabase
         .from("profiles")
-        .select("id")
+        .select("university, degree, graduation_year")
         .eq("user_id", session.user.id)
         .maybeSingle();
 
-      if (existingProfile) {
+      // Only redirect if profile is complete with all required fields
+      if (existingProfile && existingProfile.university && existingProfile.degree && existingProfile.graduation_year) {
         toast({
           title: "Profile already exists",
           description: "You have already completed your profile.",
