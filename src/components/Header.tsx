@@ -33,12 +33,12 @@ const Header = ({ showNavigation = true }: { showNavigation?: boolean }) => {
           .maybeSingle();
         
         if (data?.full_name) {
-          const initials = data.full_name
-            .split(" ")
+          const nameParts = data.full_name.split(" ");
+          const initials = nameParts
+            .slice(0, 2)
             .map((n: string) => n[0])
             .join("")
-            .toUpperCase()
-            .slice(0, 2);
+            .toUpperCase();
           setUserInitials(initials);
         }
       }
