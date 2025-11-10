@@ -1,1 +1,4 @@
 project_id = "mztmipyxcdwxinnowfce"
+
+[functions.recommend-careers]
+verify_jwt = false

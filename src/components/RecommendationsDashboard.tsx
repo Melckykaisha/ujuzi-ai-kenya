@@ -2,7 +2,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { ArrowRight, CheckCircle2, Circle } from "lucide-react";
+import { ArrowRight, CheckCircle2, Circle, Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 interface CareerMatch {
   id: string;
@@ -26,29 +29,52 @@ interface LearningStep {
 }
 
 const RecommendationsDashboard = () => {
-  const careerMatches: CareerMatch[] = [
-    {
-      id: "1",
-      title: "Software Developer",
-      match: 85,
-      skills: ["JavaScript", "React", "Node.js"],
-      salary: "KSh 80,000 - 150,000",
-    },
-    {
-      id: "2",
-      title: "Data Analyst",
-      match: 78,
-      skills: ["Python", "SQL", "Excel"],
-      salary: "KSh 60,000 - 120,000",
-    },
-    {
-      id: "3",
-      title: "UI/UX Designer",
-      match: 72,
-      skills: ["Figma", "Adobe XD", "Design Thinking"],
-      salary: "KSh 50,000 - 100,000",
-    },
-  ];
+  const { toast } = useToast();
+  const [careerMatches, setCareerMatches] = useState<CareerMatch[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchRecommendations = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        
+        if (!user) {
+          setLoading(false);
+          return;
+        }
+
+        const { data, error } = await supabase.functions.invoke('recommend-careers', {
+          body: { userId: user.id }
+        });
+
+        if (error) {
+          console.error("Error fetching recommendations:", error);
+          toast({
+            title: "Error",
+            description: "Failed to load career recommendations. Please try again.",
+            variant: "destructive",
+          });
+          setLoading(false);
+          return;
+        }
+
+        if (data?.recommendations) {
+          setCareerMatches(data.recommendations);
+        }
+        setLoading(false);
+      } catch (error) {
+        console.error("Error:", error);
+        toast({
+          title: "Error",
+          description: "Failed to load career recommendations.",
+          variant: "destructive",
+        });
+        setLoading(false);
+      }
+    };
+
+    fetchRecommendations();
+  }, [toast]);
 
   const skillProgress: SkillProgress[] = [
     { name: "JavaScript", current: 70, target: 90 },
@@ -73,7 +99,16 @@ const RecommendationsDashboard = () => {
           <CardDescription>Based on your profile and Kenya's job market</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {careerMatches.map((career) => (
+          {loading ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : careerMatches.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              <p>Complete your profile to get personalized career recommendations</p>
+            </div>
+          ) : (
+            careerMatches.map((career) => (
             <div
               key={career.id}
               className="border border-border rounded-lg p-4 hover:border-primary transition-all hover:card-shadow-hover"
@@ -99,7 +134,8 @@ const RecommendationsDashboard = () => {
                 Explore Career <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </div>
-          ))}
+            ))
+          )}
         </CardContent>
       </Card>
 
