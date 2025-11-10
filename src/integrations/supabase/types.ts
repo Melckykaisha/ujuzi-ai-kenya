@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      careers: {
+        Row: {
+          category: string | null
+          created_at: string
+          description: string | null
+          growth_outlook: string | null
+          id: string
+          kenyan_companies: string[]
+          required_skills: string[]
+          salary_range: string | null
+          title: string
+          typical_degrees: string[]
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          growth_outlook?: string | null
+          id?: string
+          kenyan_companies?: string[]
+          required_skills?: string[]
+          salary_range?: string | null
+          title: string
+          typical_degrees?: string[]
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          growth_outlook?: string | null
+          id?: string
+          kenyan_companies?: string[]
+          required_skills?: string[]
+          salary_range?: string | null
+          title?: string
+          typical_degrees?: string[]
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           career_goal: string | null
