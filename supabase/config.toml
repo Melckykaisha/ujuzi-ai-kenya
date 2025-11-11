@@ -2,3 +2,6 @@ project_id = "mztmipyxcdwxinnowfce"
 
 [functions.recommend-careers]
 verify_jwt = false
+
+[functions.chat]
+verify_jwt = false
