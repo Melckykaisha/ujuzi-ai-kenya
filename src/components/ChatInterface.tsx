@@ -13,7 +13,11 @@ interface Message {
   timestamp: Date;
 }
 
-const ChatInterface = () => {
+interface ChatInterfaceProps {
+  onSendMessage?: (message: string) => void;
+}
+
+const ChatInterface = ({ onSendMessage }: ChatInterfaceProps = {}) => {
   const { toast } = useToast();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -308,12 +312,14 @@ const ChatInterface = () => {
             placeholder="Ask about your career path..."
             className="flex-1"
             disabled={isTyping}
+            data-chat-input
           />
           <Button 
             onClick={handleSend} 
             size="icon"
             className="bg-secondary hover:bg-secondary/90"
             disabled={isTyping || !input.trim()}
+            data-chat-send
           >
             <Send className="h-4 w-4" />
           </Button>
