@@ -28,7 +28,11 @@ interface LearningStep {
   duration: string;
 }
 
-const RecommendationsDashboard = () => {
+interface RecommendationsDashboardProps {
+  onExploreCareer?: (career: CareerMatch) => void;
+}
+
+const RecommendationsDashboard = ({ onExploreCareer }: RecommendationsDashboardProps) => {
   const { toast } = useToast();
   const [careerMatches, setCareerMatches] = useState<CareerMatch[]>([]);
   const [loading, setLoading] = useState(true);
@@ -130,7 +134,11 @@ const RecommendationsDashboard = () => {
                   </Badge>
                 ))}
               </div>
-              <Button className="w-full btn-hover-lift" variant="outline">
+              <Button 
+                className="w-full btn-hover-lift" 
+                variant="outline"
+                onClick={() => onExploreCareer?.(career)}
+              >
                 Explore Career <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </div>
