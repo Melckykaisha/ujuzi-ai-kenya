@@ -15,24 +15,73 @@ interface Message {
 
 const ChatInterface = () => {
   const { toast } = useToast();
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: "1",
-      role: "assistant",
-      content: "Hello! I'm your AI career companion. Tell me about your academic background, skills, and career interests, and I'll help you navigate Kenya's job market.",
-      timestamp: new Date(),
-    },
-  ]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchUser = async () => {
+    const fetchUserAndProfile = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       setUserId(user?.id || null);
+      
+      if (user?.id) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('user_id', user.id)
+          .single();
+
+        if (profile) {
+          const nameParts = profile.full_name?.split(' ') || [];
+          const lastName = nameParts.length > 1 ? nameParts[nameParts.length - 1] : nameParts[0];
+          
+          let welcomeMessage = `Hello ${lastName}! I'm your AI career companion. `;
+          
+          if (profile.degree) {
+            welcomeMessage += `From your profile, I see you have a ${profile.degree}`;
+            if (profile.university) {
+              welcomeMessage += ` from ${profile.university}`;
+            }
+            welcomeMessage += '. ';
+          }
+          
+          if (profile.skills && profile.skills.length > 0) {
+            welcomeMessage += `Your skills in ${profile.skills.slice(0, 3).join(', ')} are valuable. `;
+          }
+          
+          if (profile.career_goal) {
+            welcomeMessage += `I'm here to help you achieve your goal of ${profile.career_goal}. `;
+          } else {
+            welcomeMessage += `I'm here to help you navigate Kenya's job market and find the perfect career path. `;
+          }
+          
+          welcomeMessage += `How can I assist you today?`;
+          
+          setMessages([{
+            id: "1",
+            role: "assistant",
+            content: welcomeMessage,
+            timestamp: new Date(),
+          }]);
+        } else {
+          setMessages([{
+            id: "1",
+            role: "assistant",
+            content: "Hello! I'm your AI career companion. Tell me about your academic background, skills, and career interests, and I'll help you navigate Kenya's job market.",
+            timestamp: new Date(),
+          }]);
+        }
+      } else {
+        setMessages([{
+          id: "1",
+          role: "assistant",
+          content: "Hello! I'm your AI career companion. Tell me about your academic background, skills, and career interests, and I'll help you navigate Kenya's job market.",
+          timestamp: new Date(),
+        }]);
+      }
     };
-    fetchUser();
+    fetchUserAndProfile();
   }, []);
 
   const quickActions = [
