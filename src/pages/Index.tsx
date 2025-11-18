@@ -1,6 +1,7 @@
+import { useRef } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import ChatInterface from "@/components/ChatInterface";
+import ChatInterface, { ChatInterfaceRef } from "@/components/ChatInterface";
 import RecommendationsDashboard from "@/components/RecommendationsDashboard";
 
 interface CareerMatch {
@@ -12,24 +13,31 @@ interface CareerMatch {
 }
 
 const Index = () => {
-  const handleExploreCareer = (career: CareerMatch) => {
-    const prompt = `Tell me more about the ${career.title} career path. What are the typical job responsibilities, growth opportunities in Kenya, salary expectations, and what steps should I take to pursue this career given my background? The required skills include: ${career.skills.join(', ')}.`;
+  const chatRef = useRef<ChatInterfaceRef>(null);
+
+  const handleExploreCareer = async (career: CareerMatch) => {
+    const prompt = `Tell me more about the ${career.title} career path in Kenya. I want to understand:
     
-    // Scroll to chat and trigger message
+1. Typical job responsibilities and day-to-day work
+2. Growth opportunities and career progression
+3. Current demand in Kenya's job market
+4. Salary expectations (the match shows ${career.salary}/month)
+5. Companies in Kenya hiring for this role
+6. Specific steps I should take to pursue this career given my current profile
+
+The role requires skills in: ${career.skills.join(', ')}.
+
+Please provide detailed, actionable advice tailored to my background.`;
+    
+    // Scroll to chat
     const chatElement = document.querySelector('[data-chat-interface]');
     if (chatElement) {
       chatElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     
-    // Set the input value and trigger send
+    // Send message through ref
     setTimeout(() => {
-      const inputElement = document.querySelector('[data-chat-input]') as HTMLInputElement;
-      const sendButton = document.querySelector('[data-chat-send]') as HTMLButtonElement;
-      if (inputElement && sendButton) {
-        inputElement.value = prompt;
-        inputElement.dispatchEvent(new Event('input', { bubbles: true }));
-        setTimeout(() => sendButton.click(), 100);
-      }
+      chatRef.current?.sendMessage(prompt);
     }, 500);
   };
   return (
@@ -52,7 +60,7 @@ const Index = () => {
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
             {/* Chat Interface - 40% */}
             <div className="lg:col-span-2 h-[calc(100vh-280px)]" data-chat-interface>
-              <ChatInterface />
+              <ChatInterface ref={chatRef} />
             </div>
 
             {/* Recommendations Dashboard - 60% */}
