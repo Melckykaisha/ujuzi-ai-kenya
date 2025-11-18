@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useImperativeHandle, forwardRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -13,11 +13,11 @@ interface Message {
   timestamp: Date;
 }
 
-interface ChatInterfaceProps {
-  onSendMessage?: (message: string) => void;
+export interface ChatInterfaceRef {
+  sendMessage: (message: string) => Promise<void>;
 }
 
-const ChatInterface = ({ onSendMessage }: ChatInterfaceProps = {}) => {
+const ChatInterface = forwardRef<ChatInterfaceRef>((props, ref) => {
   const { toast } = useToast();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -94,18 +94,17 @@ const ChatInterface = ({ onSendMessage }: ChatInterfaceProps = {}) => {
     { icon: BookOpen, label: "Learning path", action: "learning_path" },
   ];
 
-  const handleSend = async () => {
-    if (!input.trim()) return;
+  const sendMessage = async (messageText: string) => {
+    if (!messageText.trim()) return;
 
     const userMessage: Message = {
       id: Date.now().toString(),
       role: "user",
-      content: input,
+      content: messageText,
       timestamp: new Date(),
     };
 
     setMessages((prev) => [...prev, userMessage]);
-    setInput("");
     setIsTyping(true);
 
     try {
@@ -242,8 +241,101 @@ const ChatInterface = ({ onSendMessage }: ChatInterfaceProps = {}) => {
     }
   };
 
-  const handleQuickAction = (action: string) => {
-    setInput(`Help me with ${action.replace("_", " ")}`);
+  const handleSend = async () => {
+    if (!input.trim()) return;
+    const message = input;
+    setInput("");
+    await sendMessage(message);
+  };
+
+  useImperativeHandle(ref, () => ({
+    sendMessage
+  }));
+
+  const handleQuickAction = async (action: string) => {
+    let prompt = "";
+    
+    // Fetch user profile and career recommendations for context
+    const { data: { user } } = await supabase.auth.getUser();
+    
+    if (user?.id) {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('user_id', user.id)
+        .single();
+
+      const { data: careers } = await supabase.functions.invoke('recommend-careers', {
+        body: { userId: user.id }
+      });
+
+      switch (action) {
+        case "career_match":
+          prompt = `Based on my profile, show me my top career matches in Kenya's job market. `;
+          if (profile?.skills && profile.skills.length > 0) {
+            prompt += `My skills include: ${profile.skills.join(', ')}. `;
+          }
+          if (profile?.career_goal) {
+            prompt += `My career goal is: ${profile.career_goal}. `;
+          }
+          prompt += `Please provide specific career titles, match percentages, and explain why each career suits my background.`;
+          break;
+
+        case "skill_gaps":
+          prompt = `Analyze the skill gaps between my current profile and my target career. `;
+          if (profile?.skills && profile.skills.length > 0) {
+            prompt += `I currently have skills in: ${profile.skills.join(', ')}. `;
+          }
+          if (profile?.career_goal) {
+            prompt += `I'm aiming for a career in: ${profile.career_goal}. `;
+          }
+          if (careers?.recommendations && careers.recommendations.length > 0) {
+            const topCareer = careers.recommendations[0];
+            prompt += `My top career match is ${topCareer.title} which requires: ${topCareer.skills.join(', ')}. `;
+          }
+          prompt += `What specific skills do I need to develop? Prioritize them by importance and suggest how to acquire each skill.`;
+          break;
+
+        case "learning_path":
+          prompt = `Create a personalized learning path for me to reach my career goals. `;
+          if (profile?.degree) {
+            prompt += `I have a ${profile.degree}`;
+            if (profile.university) {
+              prompt += ` from ${profile.university}`;
+            }
+            prompt += '. ';
+          }
+          if (profile?.skills && profile.skills.length > 0) {
+            prompt += `My current skills: ${profile.skills.join(', ')}. `;
+          }
+          if (profile?.career_goal) {
+            prompt += `Target career: ${profile.career_goal}. `;
+          }
+          if (profile?.timeframe) {
+            prompt += `Timeline: ${profile.timeframe}. `;
+          }
+          prompt += `Provide a step-by-step learning path with specific courses, resources, projects, and estimated timeframes for each milestone.`;
+          break;
+
+        default:
+          prompt = "How can I improve my career prospects?";
+      }
+    } else {
+      // Generic prompts if user is not logged in
+      switch (action) {
+        case "career_match":
+          prompt = "What are the most in-demand careers in Kenya right now?";
+          break;
+        case "skill_gaps":
+          prompt = "What skills are most valued by employers in Kenya?";
+          break;
+        case "learning_path":
+          prompt = "How can I create an effective career development plan?";
+          break;
+      }
+    }
+
+    await sendMessage(prompt);
   };
 
   return (
@@ -296,9 +388,10 @@ const ChatInterface = ({ onSendMessage }: ChatInterfaceProps = {}) => {
               variant="outline"
               size="sm"
               onClick={() => handleQuickAction(action.action)}
-              className="text-xs"
+              disabled={isTyping}
+              className="btn-hover-lift"
             >
-              <action.icon className="h-3 w-3 mr-1" />
+              <action.icon className="mr-2 h-4 w-4" />
               {action.label}
             </Button>
           ))}
@@ -327,6 +420,8 @@ const ChatInterface = ({ onSendMessage }: ChatInterfaceProps = {}) => {
       </div>
     </div>
   );
-};
+});
+
+ChatInterface.displayName = "ChatInterface";
 
 export default ChatInterface;
