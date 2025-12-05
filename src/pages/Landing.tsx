@@ -7,8 +7,95 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CheckCircle, Sparkles, TrendingUp, Users } from "lucide-react";
+import { CheckCircle, Sparkles, TrendingUp, Users, RefreshCw, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+
+// Error message mapping for user-friendly messages
+const getErrorMessage = (error: any): { title: string; description: string; canRetry: boolean } => {
+  const errorMessage = error?.message?.toLowerCase() || '';
+  const errorCode = error?.code || '';
+
+  // Network errors
+  if (errorMessage.includes('failed to fetch') || errorMessage.includes('network')) {
+    return {
+      title: "Connection Error",
+      description: "Unable to connect to the server. Please check your internet connection and try again.",
+      canRetry: true
+    };
+  }
+
+  // Invalid credentials
+  if (errorMessage.includes('invalid login credentials') || errorCode === 'invalid_credentials') {
+    return {
+      title: "Invalid Credentials",
+      description: "The email or password you entered is incorrect. Please try again.",
+      canRetry: false
+    };
+  }
+
+  // Email not confirmed
+  if (errorMessage.includes('email not confirmed')) {
+    return {
+      title: "Email Not Verified",
+      description: "Please check your email and click the verification link before signing in.",
+      canRetry: false
+    };
+  }
+
+  // User already registered
+  if (errorMessage.includes('user already registered') || errorCode === 'user_already_exists') {
+    return {
+      title: "Account Exists",
+      description: "An account with this email already exists. Try signing in instead.",
+      canRetry: false
+    };
+  }
+
+  // Password too short
+  if (errorMessage.includes('password') && (errorMessage.includes('short') || errorMessage.includes('least'))) {
+    return {
+      title: "Weak Password",
+      description: "Password must be at least 6 characters long.",
+      canRetry: false
+    };
+  }
+
+  // Invalid email
+  if (errorMessage.includes('invalid email') || errorMessage.includes('valid email')) {
+    return {
+      title: "Invalid Email",
+      description: "Please enter a valid email address.",
+      canRetry: false
+    };
+  }
+
+  // Rate limited
+  if (errorMessage.includes('rate limit') || errorCode === 'over_request_rate_limit') {
+    return {
+      title: "Too Many Attempts",
+      description: "You've made too many requests. Please wait a moment before trying again.",
+      canRetry: true
+    };
+  }
+
+  // Server error
+  if (errorMessage.includes('server') || errorMessage.includes('500')) {
+    return {
+      title: "Server Error",
+      description: "Something went wrong on our end. Please try again in a few moments.",
+      canRetry: true
+    };
+  }
+
+  // Default error
+  return {
+    title: "Authentication Error",
+    description: error?.message || "An unexpected error occurred. Please try again.",
+    canRetry: true
+  };
+};
+
 const Landing = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -16,96 +103,167 @@ const Landing = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [authError, setAuthError] = useState<{ title: string; description: string; canRetry: boolean } | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
+  const [lastAction, setLastAction] = useState<'signin' | 'signup' | null>(null);
 
-  // No auto-redirect on mount - let users choose to sign in or sign up
+  const MAX_RETRIES = 3;
 
-  const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setIsLoading(true);
+  const clearError = () => setAuthError(null);
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-
-    if (error) {
+  const handleRetry = async () => {
+    if (retryCount >= MAX_RETRIES) {
       toast({
-        title: "Sign in failed",
-        description: error.message,
+        title: "Max Retries Reached",
+        description: "Please wait a moment before trying again or contact support.",
         variant: "destructive",
       });
-      setIsLoading(false);
       return;
     }
 
-    // Check if user has completed their profile
-    if (data.user) {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("university, degree, graduation_year")
-        .eq("user_id", data.user.id)
-        .single();
+    setRetryCount(prev => prev + 1);
+    clearError();
 
-      // If profile exists and has required fields, go to main page
-      if (profile && profile.university && profile.degree && profile.graduation_year) {
+    if (lastAction === 'signin') {
+      await performSignIn();
+    } else if (lastAction === 'signup') {
+      await performSignUp();
+    }
+  };
+
+  const performSignIn = async () => {
+    setIsLoading(true);
+    clearError();
+
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (error) {
+        const errorInfo = getErrorMessage(error);
+        setAuthError(errorInfo);
         toast({
-          title: "Welcome back!",
-          description: "You've successfully signed in."
+          title: errorInfo.title,
+          description: errorInfo.description,
+          variant: "destructive",
         });
-        navigate("/");
-      } else {
-        // Profile incomplete, go to profile builder
+        setIsLoading(false);
+        return;
+      }
+
+      // Reset retry count on success
+      setRetryCount(0);
+
+      // Check if user has completed their profile
+      if (data.user) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("university, degree, graduation_year")
+          .eq("user_id", data.user.id)
+          .single();
+
+        // If profile exists and has required fields, go to main page
+        if (profile && profile.university && profile.degree && profile.graduation_year) {
+          toast({
+            title: "Welcome back!",
+            description: "You've successfully signed in."
+          });
+          navigate("/");
+        } else {
+          // Profile incomplete, go to profile builder
+          toast({
+            title: "Welcome!",
+            description: "Let's complete your profile."
+          });
+          navigate("/profile-builder");
+        }
+      }
+    } catch (err: any) {
+      const errorInfo = getErrorMessage(err);
+      setAuthError(errorInfo);
+      toast({
+        title: errorInfo.title,
+        description: errorInfo.description,
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setLastAction('signin');
+    setRetryCount(0);
+    await performSignIn();
+  };
+
+  const performSignUp = async () => {
+    setIsLoading(true);
+    clearError();
+
+    try {
+      // First, ensure we're signed out to avoid conflicts
+      await supabase.auth.signOut();
+
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/profile-builder`,
+          data: {
+            full_name: name,
+          },
+        },
+      });
+
+      if (error) {
+        const errorInfo = getErrorMessage(error);
+        setAuthError(errorInfo);
         toast({
-          title: "Welcome!",
-          description: "Let's complete your profile."
+          title: errorInfo.title,
+          description: errorInfo.description,
+          variant: "destructive",
+        });
+        setIsLoading(false);
+        return;
+      }
+
+      // Reset retry count on success
+      setRetryCount(0);
+
+      // Always navigate new users to profile builder
+      if (data.user) {
+        toast({
+          title: "Account created!",
+          description: "Welcome to Ujuzi-AI. Let's build your profile."
         });
         navigate("/profile-builder");
       }
+    } catch (err: any) {
+      const errorInfo = getErrorMessage(err);
+      setAuthError(errorInfo);
+      toast({
+        title: errorInfo.title,
+        description: errorInfo.description,
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
     }
-    
-    setIsLoading(false);
   };
 
   const handleSignUp = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setIsLoading(true);
-
-    // First, ensure we're signed out to avoid conflicts
-    await supabase.auth.signOut();
-
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/profile-builder`,
-        data: {
-          full_name: name,
-        },
-      },
-    });
-
-    if (error) {
-      toast({
-        title: "Sign up failed",
-        description: error.message,
-        variant: "destructive",
-      });
-      setIsLoading(false);
-      return;
-    }
-
-    // Always navigate new users to profile builder
-    if (data.user) {
-      toast({
-        title: "Account created!",
-        description: "Welcome to Ujuzi-AI. Let's build your profile."
-      });
-      navigate("/profile-builder");
-    }
-    
-    setIsLoading(false);
+    setLastAction('signup');
+    setRetryCount(0);
+    await performSignUp();
   };
-  return <div className="min-h-screen flex flex-col lg:flex-row">
+
+  return (
+    <div className="min-h-screen flex flex-col lg:flex-row">
       {/* Left Side - Conversion Panel */}
       <div className="w-full lg:w-1/2 flex items-center justify-center p-8 bg-background">
         <div className="w-full max-w-md">
@@ -117,8 +275,30 @@ const Landing = () => {
             </Link>
           </div>
 
+          {/* Error Alert with Retry */}
+          {authError && (
+            <Alert variant="destructive" className="mb-4">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription className="flex items-center justify-between">
+                <span>{authError.description}</span>
+                {authError.canRetry && retryCount < MAX_RETRIES && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleRetry}
+                    disabled={isLoading}
+                    className="ml-2 shrink-0"
+                  >
+                    <RefreshCw className={`h-3 w-3 mr-1 ${isLoading ? 'animate-spin' : ''}`} />
+                    Retry
+                  </Button>
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
+
           {/* Auth Forms */}
-          <Tabs defaultValue="signin" className="w-full">
+          <Tabs defaultValue="signin" className="w-full" onValueChange={clearError}>
             <TabsList className="grid w-full grid-cols-2 mb-8">
               <TabsTrigger value="signin">Sign In</TabsTrigger>
               <TabsTrigger value="signup">Sign Up</TabsTrigger>
@@ -142,7 +322,7 @@ const Landing = () => {
                         type="email" 
                         placeholder="john@example.com" 
                         value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                        onChange={(e) => { setEmail(e.target.value); clearError(); }}
                         required 
                       />
                     </div>
@@ -156,12 +336,17 @@ const Landing = () => {
                       <PasswordInput 
                         id="signin-password" 
                         value={password}
-                        onChange={(e) => setPassword(e.target.value)}
+                        onChange={(e) => { setPassword(e.target.value); clearError(); }}
                         required 
                       />
                     </div>
                     <Button type="submit" className="w-full" disabled={isLoading}>
-                      {isLoading ? "Signing In..." : "Sign In"}
+                      {isLoading ? (
+                        <>
+                          <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                          Signing In...
+                        </>
+                      ) : "Sign In"}
                     </Button>
                   </form>
                 </CardContent>
@@ -186,7 +371,7 @@ const Landing = () => {
                         type="text" 
                         placeholder="John Kamau" 
                         value={name}
-                        onChange={(e) => setName(e.target.value)}
+                        onChange={(e) => { setName(e.target.value); clearError(); }}
                         required 
                       />
                     </div>
@@ -197,7 +382,7 @@ const Landing = () => {
                         type="email" 
                         placeholder="john@example.com" 
                         value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                        onChange={(e) => { setEmail(e.target.value); clearError(); }}
                         required 
                       />
                     </div>
@@ -206,13 +391,21 @@ const Landing = () => {
                       <PasswordInput 
                         id="signup-password" 
                         value={password}
-                        onChange={(e) => setPassword(e.target.value)}
+                        onChange={(e) => { setPassword(e.target.value); clearError(); }}
                         required 
                         minLength={6}
                       />
+                      <p className="text-xs text-muted-foreground">
+                        Password must be at least 6 characters
+                      </p>
                     </div>
                     <Button type="submit" className="w-full" disabled={isLoading}>
-                      {isLoading ? "Creating Account..." : "Create Account"}
+                      {isLoading ? (
+                        <>
+                          <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                          Creating Account...
+                        </>
+                      ) : "Create Account"}
                     </Button>
                   </form>
                 </CardContent>
@@ -298,6 +491,8 @@ const Landing = () => {
           </div>
         </div>
       </div>
-    </div>;
+    </div>
+  );
 };
+
 export default Landing;
