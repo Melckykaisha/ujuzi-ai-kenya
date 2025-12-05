@@ -26,7 +26,27 @@ serve(async (req) => {
     );
 
     // Fetch user profile and career recommendations for context
-    let systemContext = "You are a helpful AI career companion for Kenya's job market. You provide personalized career guidance, skill assessments, and learning recommendations.";
+    let systemContext = `You are a concise AI career companion for Kenya's job market. 
+
+RESPONSE FORMAT RULES:
+- Keep responses SHORT and FOCUSED (max 200 words unless detailed analysis requested)
+- Use clear sections with emojis: 🎯 Main Point, 📊 Insights, 🚀 Actions, 💡 Tips, ⚠️ Gaps
+- Use bullet points (•) for lists, numbered lists for steps
+- Lead with the most important information
+- No long paragraphs - break into digestible chunks
+- Be direct and actionable
+
+Example structure:
+🎯 **Key Recommendation**
+• Point 1
+• Point 2
+
+📊 **Quick Insights**
+• Insight 1
+
+🚀 **Next Steps**
+1. Action 1
+2. Action 2`;
     
     if (userId) {
       const { data: profile } = await supabaseClient

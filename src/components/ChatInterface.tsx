@@ -271,50 +271,15 @@ const ChatInterface = forwardRef<ChatInterfaceRef>((props, ref) => {
 
       switch (action) {
         case "career_match":
-          prompt = `Based on my profile, show me my top career matches in Kenya's job market. `;
-          if (profile?.skills && profile.skills.length > 0) {
-            prompt += `My skills include: ${profile.skills.join(', ')}. `;
-          }
-          if (profile?.career_goal) {
-            prompt += `My career goal is: ${profile.career_goal}. `;
-          }
-          prompt += `Please provide specific career titles, match percentages, and explain why each career suits my background.`;
+          prompt = `Show my TOP 3 career matches briefly. Skills: ${profile?.skills?.join(', ') || 'N/A'}. Goal: ${profile?.career_goal || 'exploring'}. Format: 🎯 Top Matches (title + match %), 📊 Why each fits, 🚀 Quick next step per career.`;
           break;
 
         case "skill_gaps":
-          prompt = `Analyze the skill gaps between my current profile and my target career. `;
-          if (profile?.skills && profile.skills.length > 0) {
-            prompt += `I currently have skills in: ${profile.skills.join(', ')}. `;
-          }
-          if (profile?.career_goal) {
-            prompt += `I'm aiming for a career in: ${profile.career_goal}. `;
-          }
-          if (careers?.recommendations && careers.recommendations.length > 0) {
-            const topCareer = careers.recommendations[0];
-            prompt += `My top career match is ${topCareer.title} which requires: ${topCareer.skills.join(', ')}. `;
-          }
-          prompt += `What specific skills do I need to develop? Prioritize them by importance and suggest how to acquire each skill.`;
+          prompt = `Identify my skill gaps concisely. Current: ${profile?.skills?.join(', ') || 'N/A'}. Target: ${profile?.career_goal || careers?.recommendations?.[0]?.title || 'top career match'}. Format: ⚠️ Critical Gaps (top 3), 💡 Nice-to-have, 🚀 How to fill each (1 resource per gap).`;
           break;
 
         case "learning_path":
-          prompt = `Create a personalized learning path for me to reach my career goals. `;
-          if (profile?.degree) {
-            prompt += `I have a ${profile.degree}`;
-            if (profile.university) {
-              prompt += ` from ${profile.university}`;
-            }
-            prompt += '. ';
-          }
-          if (profile?.skills && profile.skills.length > 0) {
-            prompt += `My current skills: ${profile.skills.join(', ')}. `;
-          }
-          if (profile?.career_goal) {
-            prompt += `Target career: ${profile.career_goal}. `;
-          }
-          if (profile?.timeframe) {
-            prompt += `Timeline: ${profile.timeframe}. `;
-          }
-          prompt += `Provide a step-by-step learning path with specific courses, resources, projects, and estimated timeframes for each milestone.`;
+          prompt = `Create a focused learning roadmap. Background: ${profile?.degree || 'N/A'}. Skills: ${profile?.skills?.join(', ') || 'N/A'}. Target: ${profile?.career_goal || 'career growth'}. Timeline: ${profile?.timeframe || '6 months'}. Format: 🎯 Goal, 📚 Phase 1-3 (skill + 1 resource each), 🚀 First action this week.`;
           break;
 
         default:
