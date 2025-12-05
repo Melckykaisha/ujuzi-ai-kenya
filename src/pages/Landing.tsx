@@ -10,6 +10,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CheckCircle, Sparkles, TrendingUp, Users, RefreshCw, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import ujuziLogo from "@/assets/ujuzi-logo.png";
+import courseraLogo from "@/assets/coursera-logo.png";
+import heroBanner from "@/assets/hero-banner.jpg";
 
 // Error message mapping for user-friendly messages
 const getErrorMessage = (error: any): { title: string; description: string; canRetry: boolean } => {
@@ -270,7 +273,7 @@ const Landing = () => {
           {/* Logo */}
           <div className="mb-8 text-center lg:text-left">
             <Link to="/" className="inline-flex items-center gap-3 lg:mx-0 mx-[130px]">
-              <img src="/src/assets/ujuzi-logo.png" alt="Ujuzi-AI" className="h-12 rounded-lg" />
+              <img src={ujuziLogo} alt="Ujuzi-AI" className="h-12 rounded-lg" />
               <span className="text-2xl font-bold gradient-text">Ujuzi-AI</span>
             </Link>
           </div>
@@ -439,7 +442,7 @@ const Landing = () => {
 
           {/* Hero Image */}
           <div className="mb-8 rounded-lg overflow-hidden shadow-lg">
-            <img src="/src/assets/hero-banner.jpg" alt="Career Success" className="w-full h-64 object-cover" />
+            <img src={heroBanner} alt="Career Success" className="w-full h-64 object-cover" />
           </div>
 
           {/* Key Features/Benefits */}
@@ -486,7 +489,7 @@ const Landing = () => {
             <p className="text-sm text-muted-foreground mb-3">Trusted partners:</p>
             <div className="flex items-center gap-6">
               <img src="https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_92x30dp.png" alt="Google" className="h-8 opacity-70" />
-              <img src="/src/assets/coursera-logo.png" alt="Coursera" className="h-8 opacity-70" />
+              <img src={courseraLogo} alt="Coursera" className="h-8 opacity-70" />
             </div>
           </div>
         </div>
