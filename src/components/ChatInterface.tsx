@@ -5,14 +5,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Send, Sparkles, TrendingUp, BookOpen, Maximize2, Minimize2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/components/ui/use-toast";
+import { useChat } from "@/contexts/ChatContext";
 import ReactMarkdown from "react-markdown";
-
-interface Message {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-  timestamp: Date;
-}
 
 export interface ChatInterfaceRef {
   sendMessage: (message: string) => Promise<void>;
@@ -25,12 +19,15 @@ interface ChatInterfaceProps {
 
 const ChatInterface = forwardRef<ChatInterfaceRef, ChatInterfaceProps>(({ isFullFocus = false, onToggleFocus }, ref) => {
   const { toast } = useToast();
-  const [messages, setMessages] = useState<Message[]>([]);
+  const { messages, setMessages, addMessage, updateMessage, isInitialized, setIsInitialized } = useChat();
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
 
   useEffect(() => {
+    // Only initialize once
+    if (isInitialized) return;
+
     const fetchUserAndProfile = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       setUserId(user?.id || null);
@@ -90,9 +87,10 @@ const ChatInterface = forwardRef<ChatInterfaceRef, ChatInterfaceProps>(({ isFull
           timestamp: new Date(),
         }]);
       }
+      setIsInitialized(true);
     };
     fetchUserAndProfile();
-  }, []);
+  }, [isInitialized, setMessages, setIsInitialized]);
 
   const quickActions = [
     { icon: Sparkles, label: "Show career matches", action: "career_match" },
@@ -103,14 +101,14 @@ const ChatInterface = forwardRef<ChatInterfaceRef, ChatInterfaceProps>(({ isFull
   const sendMessage = async (messageText: string) => {
     if (!messageText.trim()) return;
 
-    const userMessage: Message = {
+    const userMessage = {
       id: Date.now().toString(),
-      role: "user",
+      role: "user" as const,
       content: messageText,
       timestamp: new Date(),
     };
 
-    setMessages((prev) => [...prev, userMessage]);
+    addMessage(userMessage);
     setIsTyping(true);
 
     try {
@@ -165,12 +163,12 @@ const ChatInterface = forwardRef<ChatInterfaceRef, ChatInterfaceProps>(({ isFull
 
       // Create initial assistant message
       const assistantId = (Date.now() + 1).toString();
-      setMessages((prev) => [...prev, {
+      addMessage({
         id: assistantId,
         role: "assistant",
         content: "",
         timestamp: new Date(),
-      }]);
+      });
       setIsTyping(false);
 
       while (!streamDone) {
@@ -198,13 +196,7 @@ const ChatInterface = forwardRef<ChatInterfaceRef, ChatInterfaceProps>(({ isFull
             const content = parsed.choices?.[0]?.delta?.content as string | undefined;
             if (content) {
               assistantContent += content;
-              setMessages((prev) => 
-                prev.map((m) => 
-                  m.id === assistantId 
-                    ? { ...m, content: assistantContent }
-                    : m
-                )
-              );
+              updateMessage(assistantId, assistantContent);
             }
           } catch {
             textBuffer = line + "\n" + textBuffer;
@@ -225,13 +217,7 @@ const ChatInterface = forwardRef<ChatInterfaceRef, ChatInterfaceProps>(({ isFull
             const content = parsed.choices?.[0]?.delta?.content as string | undefined;
             if (content) {
               assistantContent += content;
-              setMessages((prev) => 
-                prev.map((m) => 
-                  m.id === assistantId 
-                    ? { ...m, content: assistantContent }
-                    : m
-                )
-              );
+              updateMessage(assistantId, assistantContent);
             }
           } catch { /* ignore */ }
         }
