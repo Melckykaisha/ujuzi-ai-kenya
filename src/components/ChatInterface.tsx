@@ -2,10 +2,11 @@ import { useState, useEffect, useImperativeHandle, forwardRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Send, Sparkles, TrendingUp, BookOpen } from "lucide-react";
+import { Send, Sparkles, TrendingUp, BookOpen, Maximize2, Minimize2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/components/ui/use-toast";
 import ReactMarkdown from "react-markdown";
+
 interface Message {
   id: string;
   role: "user" | "assistant";
@@ -17,7 +18,12 @@ export interface ChatInterfaceRef {
   sendMessage: (message: string) => Promise<void>;
 }
 
-const ChatInterface = forwardRef<ChatInterfaceRef>((props, ref) => {
+interface ChatInterfaceProps {
+  isFullFocus?: boolean;
+  onToggleFocus?: () => void;
+}
+
+const ChatInterface = forwardRef<ChatInterfaceRef, ChatInterfaceProps>(({ isFullFocus = false, onToggleFocus }, ref) => {
   const { toast } = useToast();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -305,9 +311,26 @@ const ChatInterface = forwardRef<ChatInterfaceRef>((props, ref) => {
 
   return (
     <div className="flex flex-col h-full bg-card rounded-lg border border-border card-shadow">
-      <div className="p-4 border-b border-border">
-        <h2 className="text-lg font-semibold">Career Conversation</h2>
-        <p className="text-sm text-muted-foreground">Your AI-powered career guide</p>
+      <div className="p-4 border-b border-border flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-semibold">Career Conversation</h2>
+          <p className="text-sm text-muted-foreground">Your AI-powered career guide</p>
+        </div>
+        {onToggleFocus && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onToggleFocus}
+            className="ml-2 hover:bg-muted"
+            title={isFullFocus ? "Exit full focus" : "Full focus mode"}
+          >
+            {isFullFocus ? (
+              <Minimize2 className="h-5 w-5" />
+            ) : (
+              <Maximize2 className="h-5 w-5" />
+            )}
+          </Button>
+        )}
       </div>
 
       <ScrollArea className="flex-1 p-4">
