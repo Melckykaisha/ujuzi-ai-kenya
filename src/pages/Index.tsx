@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ChatInterface, { ChatInterfaceRef } from "@/components/ChatInterface";
@@ -14,6 +14,7 @@ interface CareerMatch {
 
 const Index = () => {
   const chatRef = useRef<ChatInterfaceRef>(null);
+  const [isFullFocus, setIsFullFocus] = useState(false);
 
   const handleExploreCareer = async (career: CareerMatch) => {
     const prompt = `Tell me more about the ${career.title} career path in Kenya. I want to understand:
@@ -29,7 +30,8 @@ The role requires skills in: ${career.skills.join(', ')}.
 
 Please provide detailed, actionable advice tailored to my background.`;
     
-    // Scroll to chat
+    // Switch to full focus mode and scroll to chat
+    setIsFullFocus(true);
     const chatElement = document.querySelector('[data-chat-interface]');
     if (chatElement) {
       chatElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -40,6 +42,11 @@ Please provide detailed, actionable advice tailored to my background.`;
       chatRef.current?.sendMessage(prompt);
     }, 500);
   };
+
+  const toggleFocusMode = () => {
+    setIsFullFocus(!isFullFocus);
+  };
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <Header />
@@ -47,7 +54,7 @@ Please provide detailed, actionable advice tailored to my background.`;
       <main className="pt-24 pb-8 px-4 flex-grow">
         <div className="container mx-auto">
           {/* Welcome Section */}
-          <div className="mb-8 text-center">
+          <div className={`mb-8 text-center transition-all duration-300 ${isFullFocus ? 'hidden' : ''}`}>
             <h1 className="text-4xl md:text-5xl font-bold mb-4">
               Your AI Career Companion for <span className="gradient-text">Kenya's Job Market</span>
             </h1>
@@ -56,22 +63,39 @@ Please provide detailed, actionable advice tailored to my background.`;
             </p>
           </div>
 
-          {/* Main Content: Split View */}
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-            {/* Chat Interface - 40% */}
-            <div className="lg:col-span-2 h-[calc(100vh-280px)]" data-chat-interface>
-              <ChatInterface ref={chatRef} />
+          {/* Main Content */}
+          <div className={`grid gap-6 transition-all duration-300 ${
+            isFullFocus 
+              ? 'grid-cols-1' 
+              : 'grid-cols-1 lg:grid-cols-5'
+          }`}>
+            {/* Chat Interface */}
+            <div 
+              className={`transition-all duration-300 ${
+                isFullFocus 
+                  ? 'col-span-1 h-[calc(100vh-140px)]' 
+                  : 'lg:col-span-2 h-[calc(100vh-280px)]'
+              }`} 
+              data-chat-interface
+            >
+              <ChatInterface 
+                ref={chatRef} 
+                isFullFocus={isFullFocus}
+                onToggleFocus={toggleFocusMode}
+              />
             </div>
 
-            {/* Recommendations Dashboard - 60% */}
-            <div className="lg:col-span-3 h-[calc(100vh-280px)] overflow-y-auto pr-2">
-              <RecommendationsDashboard onExploreCareer={handleExploreCareer} />
-            </div>
+            {/* Recommendations Dashboard */}
+            {!isFullFocus && (
+              <div className="lg:col-span-3 h-[calc(100vh-280px)] overflow-y-auto pr-2 animate-fade-in">
+                <RecommendationsDashboard onExploreCareer={handleExploreCareer} />
+              </div>
+            )}
           </div>
         </div>
       </main>
       
-      <Footer />
+      {!isFullFocus && <Footer />}
     </div>
   );
 };
