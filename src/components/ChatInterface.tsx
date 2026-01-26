@@ -5,7 +5,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Send, Sparkles, TrendingUp, BookOpen } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/components/ui/use-toast";
-
+import ReactMarkdown from "react-markdown";
 interface Message {
   id: string;
   role: "user" | "assistant";
@@ -324,7 +324,13 @@ const ChatInterface = forwardRef<ChatInterfaceRef>((props, ref) => {
                     : "bg-muted text-foreground"
                 }`}
               >
-                <p className="text-sm">{message.content}</p>
+                {message.role === "assistant" ? (
+                  <div className="text-sm prose prose-sm dark:prose-invert max-w-none prose-p:my-1 prose-ul:my-1 prose-ol:my-1 prose-li:my-0.5 prose-headings:my-2 prose-strong:text-foreground">
+                    <ReactMarkdown>{message.content}</ReactMarkdown>
+                  </div>
+                ) : (
+                  <p className="text-sm">{message.content}</p>
+                )}
                 <span className="text-xs opacity-70 mt-1 block">
                   {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </span>
