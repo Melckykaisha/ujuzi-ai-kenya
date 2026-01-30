@@ -1,19 +1,22 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Search, TrendingUp, DollarSign, BarChart3 } from "lucide-react";
+import { Search, TrendingUp, DollarSign, BarChart3, Filter } from "lucide-react";
 import CareerDetailModal, { CareerMarketData } from "@/components/CareerDetailModal";
 import { supabase } from "@/integrations/supabase/client";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 const CareerPaths = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCareer, setSelectedCareer] = useState<CareerMarketData | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [userProfile, setUserProfile] = useState<{ degree?: string; skills?: string[]; interests?: string[] } | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [selectedDemand, setSelectedDemand] = useState<string>("all");
 
   // Fetch user profile for personalized insights
   useEffect(() => {
@@ -207,12 +210,23 @@ const CareerPaths = () => {
     },
   ];
 
-  const filteredCareers = careers.filter(
-    (career) =>
+  // Extract unique categories
+  const categories = useMemo(() => {
+    const cats = [...new Set(careers.map(c => c.category))];
+    return cats.sort();
+  }, []);
+
+  const filteredCareers = careers.filter((career) => {
+    const matchesSearch = 
       career.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       career.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      career.skillFrequency.some((s) => s.skill.toLowerCase().includes(searchQuery.toLowerCase()))
-  );
+      career.skillFrequency.some((s) => s.skill.toLowerCase().includes(searchQuery.toLowerCase()));
+    
+    const matchesCategory = selectedCategory === "all" || career.category === selectedCategory;
+    const matchesDemand = selectedDemand === "all" || career.demand === selectedDemand;
+    
+    return matchesSearch && matchesCategory && matchesDemand;
+  });
 
   const handleLearnMore = (career: CareerMarketData) => {
     setSelectedCareer(career);
@@ -236,7 +250,7 @@ const CareerPaths = () => {
           </div>
 
           {/* Search Bar */}
-          <div className="mb-8">
+          <div className="mb-6">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input
@@ -245,6 +259,61 @@ const CareerPaths = () => {
                 placeholder="Search careers, skills, or categories..."
                 className="pl-10 h-12"
               />
+            </div>
+          </div>
+
+          {/* Filters */}
+          <div className="mb-8 space-y-4">
+            <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+              <Filter className="h-4 w-4" />
+              <span>Filter by:</span>
+            </div>
+            
+            <div className="flex flex-col sm:flex-row gap-4">
+              {/* Category Filter */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Domain</label>
+                <ToggleGroup 
+                  type="single" 
+                  value={selectedCategory} 
+                  onValueChange={(value) => value && setSelectedCategory(value)}
+                  className="flex flex-wrap gap-2"
+                >
+                  <ToggleGroupItem value="all" className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+                    All
+                  </ToggleGroupItem>
+                  {categories.map((category) => (
+                    <ToggleGroupItem 
+                      key={category} 
+                      value={category}
+                      className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+                    >
+                      {category}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              </div>
+
+              {/* Demand Filter */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Demand Level</label>
+                <ToggleGroup 
+                  type="single" 
+                  value={selectedDemand} 
+                  onValueChange={(value) => value && setSelectedDemand(value)}
+                  className="flex flex-wrap gap-2"
+                >
+                  <ToggleGroupItem value="all" className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+                    All
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="High" className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+                    High Demand
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="Medium" className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+                    Medium Demand
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              </div>
             </div>
           </div>
 
