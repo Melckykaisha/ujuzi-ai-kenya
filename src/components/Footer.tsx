@@ -1,3 +1,6 @@
+import courseraLogo from "@/assets/coursera-logo.png";
+import freecodecampLogo from "@/assets/freecodecamp-logo.svg";
+
 const Footer = () => {
   return (
     <footer className="bg-card border-t border-border mt-auto">
@@ -8,16 +11,31 @@ const Footer = () => {
           </div>
           
           <div className="flex items-center gap-4">
-            <span className="text-sm text-muted-foreground">In partnership with:</span>
-            <div className="flex items-center gap-3">
+            <span className="text-sm text-muted-foreground">Trusted partners:</span>
+            <div className="flex items-center gap-4">
               <img 
                 src="https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_92x30dp.png" 
                 alt="Google" 
-                className="h-6"
+                className="h-5"
               />
               <img 
-                src="https://d3njjcbhbojbot.cloudfront.net/api/utilities/v1/imageproxy/https://coursera_assets.s3.amazonaws.com/front-page-assets/badges/coursera-logo.png" 
+                src={courseraLogo} 
                 alt="Coursera" 
+                className="h-5"
+              />
+              <img 
+                src={freecodecampLogo} 
+                alt="freeCodeCamp" 
+                className="h-5"
+              />
+              <img 
+                src="https://ajiradigital.go.ke/images/ajira-logo.svg" 
+                alt="Ajira Digital" 
+                className="h-5"
+              />
+              <img 
+                src="https://www.must.ac.ke/wp-content/uploads/2023/01/cropped-logo-1.png" 
+                alt="Meru University of Science and Technology" 
                 className="h-6"
               />
             </div>
