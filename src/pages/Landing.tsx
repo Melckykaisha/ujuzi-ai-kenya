@@ -13,6 +13,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import ujuziLogo from "@/assets/ujuzi-logo.png";
 import courseraLogo from "@/assets/coursera-logo.png";
 import heroBanner from "@/assets/hero-banner.jpg";
+import freecodecampLogo from "@/assets/freecodecamp-logo.svg";
 
 // Error message mapping for user-friendly messages
 const getErrorMessage = (error: any): { title: string; description: string; canRetry: boolean } => {
@@ -487,9 +488,12 @@ const Landing = () => {
           {/* Social Proof */}
           <div className="pt-6 border-t border-border">
             <p className="text-sm text-muted-foreground mb-3">Trusted partners:</p>
-            <div className="flex items-center gap-6">
-              <img src="https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_92x30dp.png" alt="Google" className="h-8 opacity-70" />
-              <img src={courseraLogo} alt="Coursera" className="h-8 opacity-70" />
+            <div className="flex flex-wrap items-center gap-4">
+              <img src="https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_92x30dp.png" alt="Google" className="h-6 opacity-70" />
+              <img src={courseraLogo} alt="Coursera" className="h-6 opacity-70" />
+              <img src={freecodecampLogo} alt="freeCodeCamp" className="h-6 opacity-70" />
+              <img src="https://ajiradigital.go.ke/images/ajira-logo.svg" alt="Ajira Digital" className="h-6 opacity-70" />
+              <img src="https://www.must.ac.ke/wp-content/uploads/2023/01/cropped-logo-1.png" alt="Meru University of Science and Technology" className="h-8 opacity-70" />
             </div>
           </div>
         </div>
