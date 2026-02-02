@@ -26,7 +26,7 @@ const Footer = () => {
               <img 
                 src={freecodecampLogo} 
                 alt="freeCodeCamp" 
-                className="h-5"
+                className="h-5 bg-black rounded px-1"
               />
               <img 
                 src="https://ajiradigital.go.ke/images/ajira-logo.svg" 
