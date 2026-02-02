@@ -491,7 +491,7 @@ const Landing = () => {
             <div className="flex flex-wrap items-center gap-4">
               <img src="https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_92x30dp.png" alt="Google" className="h-6 opacity-70" />
               <img src={courseraLogo} alt="Coursera" className="h-6 opacity-70" />
-              <img src={freecodecampLogo} alt="freeCodeCamp" className="h-6 opacity-70" />
+              <img src={freecodecampLogo} alt="freeCodeCamp" className="h-6 opacity-70 bg-black rounded px-1" />
               <img src="https://ajiradigital.go.ke/images/ajira-logo.svg" alt="Ajira Digital" className="h-6 opacity-70" />
               <img src="https://www.must.ac.ke/wp-content/uploads/2023/01/cropped-logo-1.png" alt="Meru University of Science and Technology" className="h-8 opacity-70" />
             </div>
