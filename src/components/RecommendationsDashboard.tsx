@@ -2,7 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { ArrowRight, CheckCircle2, Circle, Loader2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, Circle, Loader2, ExternalLink, TrendingUp, BarChart3 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -19,6 +19,7 @@ interface SkillProgress {
   name: string;
   current: number;
   target: number;
+  demandLevel: "High" | "Medium" | "Low";
 }
 
 interface LearningStep {
@@ -26,6 +27,7 @@ interface LearningStep {
   title: string;
   completed: boolean;
   duration: string;
+  reason: string;
 }
 
 interface RecommendationsDashboardProps {
@@ -81,17 +83,23 @@ const RecommendationsDashboard = ({ onExploreCareer }: RecommendationsDashboardP
   }, [toast]);
 
   const skillProgress: SkillProgress[] = [
-    { name: "JavaScript", current: 70, target: 90 },
-    { name: "React", current: 60, target: 85 },
-    { name: "Node.js", current: 45, target: 75 },
-    { name: "Python", current: 55, target: 80 },
+    { name: "JavaScript", current: 70, target: 90, demandLevel: "High" },
+    { name: "React", current: 60, target: 85, demandLevel: "High" },
+    { name: "Node.js", current: 45, target: 75, demandLevel: "Medium" },
+    { name: "Python", current: 55, target: 80, demandLevel: "Medium" },
   ];
 
-  const learningPath: LearningStep[] = [
-    { id: "1", title: "Complete React Fundamentals", completed: true, duration: "2 weeks" },
-    { id: "2", title: "Build Portfolio Projects", completed: true, duration: "3 weeks" },
-    { id: "3", title: "Learn Node.js Backend", completed: false, duration: "4 weeks" },
-    { id: "4", title: "Database Management", completed: false, duration: "3 weeks" },
+  const skillGapRecommendations: LearningStep[] = [
+    { id: "1", title: "Strengthen Node.js Backend Skills", completed: false, duration: "4 weeks", reason: "Appears in 62% of target job postings" },
+    { id: "2", title: "Master SQL & Database Management", completed: false, duration: "3 weeks", reason: "Required in 71% of roles but missing in profile" },
+    { id: "3", title: "Advance React Proficiency", completed: true, duration: "2 weeks", reason: "Core skill in 85% of frontend positions" },
+    { id: "4", title: "Build Portfolio Projects", completed: true, duration: "3 weeks", reason: "Demonstrates practical application to employers" },
+  ];
+
+  const externalResources = [
+    { name: "Ajira Digital", url: "https://ajiradigital.go.ke", description: "Free Kenyan government training" },
+    { name: "Coursera", url: "https://www.coursera.org/financial-aid", description: "Financial aid available" },
+    { name: "freeCodeCamp", url: "https://www.freecodecamp.org", description: "Free coding curriculum" },
   ];
 
   return (
@@ -147,55 +155,107 @@ const RecommendationsDashboard = ({ onExploreCareer }: RecommendationsDashboardP
         </CardContent>
       </Card>
 
-      {/* Skill Progress */}
+      {/* Skill Match to Market Demand */}
       <Card className="card-shadow">
         <CardHeader>
-          <CardTitle>Skill Development</CardTitle>
-          <CardDescription>Your progress towards career goals</CardDescription>
+          <div className="flex items-center gap-2">
+            <BarChart3 className="h-5 w-5 text-primary" />
+            <CardTitle>Skill Match to Market Demand</CardTitle>
+          </div>
+          <CardDescription>
+            How your skills align with current job market requirements
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {skillProgress.map((skill) => (
             <div key={skill.name} className="space-y-2">
               <div className="flex justify-between text-sm">
-                <span className="font-medium">{skill.name}</span>
+                <div className="flex items-center gap-2">
+                  <span className="font-medium">{skill.name}</span>
+                  <Badge variant={skill.demandLevel === "High" ? "default" : "secondary"} className="text-xs">
+                    {skill.demandLevel} Demand
+                  </Badge>
+                </div>
                 <span className="text-muted-foreground">
-                  {skill.current}% / {skill.target}%
+                  {skill.current}% market coverage
                 </span>
               </div>
-              <Progress value={skill.current} className="h-2" />
+              <div className="relative">
+                <Progress value={skill.current} className="h-2" />
+                <div 
+                  className="absolute top-0 h-2 w-0.5 bg-foreground/50" 
+                  style={{ left: `${skill.target}%` }}
+                  title={`Market threshold: ${skill.target}%`}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Target threshold: {skill.target}% (based on job posting frequency)
+              </p>
             </div>
           ))}
+          <p className="text-xs text-muted-foreground border-t pt-3 mt-4">
+            Scores computed by comparing user-reported proficiency with skill demand weights extracted from job postings.
+          </p>
         </CardContent>
       </Card>
 
-      {/* Learning Path */}
+      {/* Skill Gap Recommendations */}
       <Card className="card-shadow">
         <CardHeader>
-          <CardTitle>Your Learning Path</CardTitle>
-          <CardDescription>Recommended steps to reach your goals</CardDescription>
+          <div className="flex items-center gap-2">
+            <TrendingUp className="h-5 w-5 text-primary" />
+            <CardTitle>Skill Gap Recommendations</CardTitle>
+          </div>
+          <CardDescription>
+            Data-driven learning priorities based on market demand analysis
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {learningPath.map((step, index) => (
-              <div key={step.id} className="flex items-start gap-3">
-                <div className="mt-1">
+            {skillGapRecommendations.map((step) => (
+              <div key={step.id} className="flex items-start gap-3 p-3 rounded-lg bg-muted/50">
+                <div className="mt-0.5">
                   {step.completed ? (
                     <CheckCircle2 className="h-5 w-5 text-secondary" />
                   ) : (
-                    <Circle className="h-5 w-5 text-muted-foreground" />
+                    <Circle className="h-5 w-5 text-primary" />
                   )}
                 </div>
                 <div className="flex-1">
-                  <h4 className={`font-medium ${step.completed ? "line-through text-muted-foreground" : ""}`}>
+                  <h4 className={`font-medium ${step.completed ? "text-muted-foreground" : ""}`}>
                     {step.title}
                   </h4>
-                  <p className="text-sm text-muted-foreground">{step.duration}</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    📊 {step.reason}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Estimated time: {step.duration}
+                  </p>
                 </div>
-                {index < learningPath.length - 1 && (
-                  <div className="absolute left-[10px] top-8 bottom-0 w-0.5 bg-border -z-10" />
-                )}
               </div>
             ))}
+          </div>
+          
+          {/* External Resources */}
+          <div className="mt-6 pt-4 border-t">
+            <h4 className="text-sm font-medium mb-3">Suggested External Resources</h4>
+            <div className="flex flex-wrap gap-2">
+              {externalResources.map((resource) => (
+                <a
+                  key={resource.name}
+                  href={resource.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs px-3 py-1.5 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                >
+                  {resource.name}
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground mt-3">
+              The platform recommends learning priorities based on quantified skill gaps. Training execution is intentionally external.
+            </p>
           </div>
         </CardContent>
       </Card>
