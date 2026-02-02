@@ -2,8 +2,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { ArrowRight, CheckCircle2, Circle, Loader2, ExternalLink, TrendingUp, BarChart3 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowRight, CheckCircle2, Circle, Loader2, ExternalLink, TrendingUp, BarChart3, RefreshCw } from "lucide-react";
+import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -38,49 +38,66 @@ const RecommendationsDashboard = ({ onExploreCareer }: RecommendationsDashboardP
   const { toast } = useToast();
   const [careerMatches, setCareerMatches] = useState<CareerMatch[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isCached, setIsCached] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
-  useEffect(() => {
-    const fetchRecommendations = async () => {
-      try {
-        const { data: { user } } = await supabase.auth.getUser();
-        
-        if (!user) {
-          setLoading(false);
-          return;
-        }
-
-        const { data, error } = await supabase.functions.invoke('recommend-careers', {
-          body: { userId: user.id }
-        });
-
-        if (error) {
-          console.error("Error fetching recommendations:", error);
-          toast({
-            title: "Error",
-            description: "Failed to load career recommendations. Please try again.",
-            variant: "destructive",
-          });
-          setLoading(false);
-          return;
-        }
-
-        if (data?.recommendations) {
-          setCareerMatches(data.recommendations);
-        }
+  const fetchRecommendations = useCallback(async (forceRefresh = false) => {
+    try {
+      if (forceRefresh) {
+        setIsRefreshing(true);
+      } else {
+        setLoading(true);
+      }
+      
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      if (!user) {
         setLoading(false);
-      } catch (error) {
-        console.error("Error:", error);
+        setIsRefreshing(false);
+        return;
+      }
+
+      const { data, error } = await supabase.functions.invoke('recommend-careers', {
+        body: { userId: user.id, forceRefresh }
+      });
+
+      if (error) {
+        console.error("Error fetching recommendations:", error);
         toast({
           title: "Error",
-          description: "Failed to load career recommendations.",
+          description: "Failed to load career recommendations. Please try again.",
           variant: "destructive",
         });
         setLoading(false);
+        setIsRefreshing(false);
+        return;
       }
-    };
 
-    fetchRecommendations();
+      if (data?.recommendations) {
+        setCareerMatches(data.recommendations);
+        setIsCached(data.cached === true);
+      }
+      setLoading(false);
+      setIsRefreshing(false);
+    } catch (error) {
+      console.error("Error:", error);
+      toast({
+        title: "Error",
+        description: "Failed to load career recommendations.",
+        variant: "destructive",
+      });
+      setLoading(false);
+      setIsRefreshing(false);
+    }
   }, [toast]);
+
+  useEffect(() => {
+    fetchRecommendations();
+  }, [fetchRecommendations]);
+
+  const handleRefresh = () => {
+    fetchRecommendations(true);
+  };
 
   const skillProgress: SkillProgress[] = [
     { name: "JavaScript", current: 70, target: 90, demandLevel: "High" },
@@ -106,10 +123,26 @@ const RecommendationsDashboard = ({ onExploreCareer }: RecommendationsDashboardP
     <div className="space-y-6">
       {/* Career Matches */}
       <Card className="card-shadow">
-        <CardHeader>
-          <CardTitle>Top Career Matches</CardTitle>
-          <CardDescription>Based on your profile and Kenya's job market</CardDescription>
-        </CardHeader>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle>Top Career Matches</CardTitle>
+            <CardDescription>Based on your profile and Kenya's job market</CardDescription>
+          </div>
+          <div className="flex items-center gap-2">
+            {isCached && !loading && careerMatches.length > 0 && (
+              <Badge variant="secondary" className="text-xs">Saved</Badge>
+            )}
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={handleRefresh}
+              disabled={isRefreshing || loading}
+              title="Refresh recommendations"
+            >
+              <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+            </Button>
+          </div>
+        </div>
         <CardContent className="space-y-4">
           {loading ? (
             <div className="flex items-center justify-center py-8">

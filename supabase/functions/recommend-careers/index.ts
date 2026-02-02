@@ -6,13 +6,32 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Generate a hash of profile data that affects recommendations
+function generateProfileHash(profile: any, workExperiences: any[]): string {
+  const relevantData = {
+    degree: profile.degree,
+    university: profile.university,
+    gpa: profile.gpa,
+    skills: profile.skills?.sort() || [],
+    interests: profile.interests?.sort() || [],
+    career_goal: profile.career_goal,
+    target_industry: profile.target_industry,
+    work_experiences: workExperiences?.map(exp => ({
+      title: exp.job_title,
+      company: exp.company_name,
+      description: exp.description
+    })).sort((a, b) => (a.title || '').localeCompare(b.title || '')) || []
+  };
+  return JSON.stringify(relevantData);
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { userId } = await req.json();
+    const { userId, forceRefresh = false } = await req.json();
     
     if (!userId) {
       return new Response(JSON.stringify({ error: "User ID is required" }), {
@@ -46,6 +65,30 @@ serve(async (req) => {
       .from('work_experiences')
       .select('*')
       .eq('user_id', userId);
+
+    // Generate current profile hash
+    const currentProfileHash = generateProfileHash(profile, workExperiences || []);
+
+    // Check for cached recommendations (unless force refresh requested)
+    if (!forceRefresh) {
+      const { data: cachedRec } = await supabase
+        .from('user_recommendations')
+        .select('*')
+        .eq('user_id', userId)
+        .single();
+
+      if (cachedRec && cachedRec.profile_hash === currentProfileHash) {
+        console.log("Returning cached recommendations for user:", userId);
+        return new Response(JSON.stringify({ 
+          recommendations: cachedRec.recommendations,
+          cached: true 
+        }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
+    console.log("Generating new recommendations for user:", userId);
 
     // Fetch all careers
     const { data: careers, error: careersError } = await supabase
@@ -179,7 +222,26 @@ serve(async (req) => {
       } : null;
     }).filter(Boolean);
 
-    return new Response(JSON.stringify({ recommendations }), {
+    // Cache the recommendations
+    const { error: upsertError } = await supabase
+      .from('user_recommendations')
+      .upsert({
+        user_id: userId,
+        recommendations: recommendations,
+        profile_hash: currentProfileHash,
+        updated_at: new Date().toISOString()
+      }, {
+        onConflict: 'user_id'
+      });
+
+    if (upsertError) {
+      console.error("Failed to cache recommendations:", upsertError);
+      // Don't fail the request, just log the error
+    } else {
+      console.log("Recommendations cached successfully for user:", userId);
+    }
+
+    return new Response(JSON.stringify({ recommendations, cached: false }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
 
