@@ -12,6 +12,13 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { GraduationCap, Target, Heart, Rocket, CheckCircle, X, Briefcase } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import SkillInput, { SkillWithProficiency } from "@/components/SkillInput";
+
+const skillWithProficiencySchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  proficiency: z.enum(["beginner", "intermediate", "advanced"]),
+  score: z.number(),
+});
 
 const profileSchema = z.object({
   academic: z.object({
@@ -20,7 +27,7 @@ const profileSchema = z.object({
     graduationYear: z.string().trim().min(4, "Invalid year").max(4, "Invalid year"),
     gpa: z.string().trim().max(10, "GPA too long").optional(),
   }),
-  skills: z.array(z.string().trim().min(1).max(100)).min(3, "Add at least 3 skills"),
+  skills: z.array(skillWithProficiencySchema).min(3, "Add at least 3 skills"),
   interests: z.array(z.string().trim().min(1).max(100)).min(2, "Add at least 2 interests"),
   goals: z.object({
     careerGoal: z.string().trim().min(10, "Career goal too short").max(500, "Career goal too long"),
@@ -51,7 +58,7 @@ type ProfileData = {
     graduationYear: string;
     gpa: string;
   };
-  skills: string[];
+  skills: SkillWithProficiency[];
   interests: string[];
   goals: {
     careerGoal: string;
@@ -84,7 +91,6 @@ const ProfileBuilder = () => {
     experiences: [],
   });
 
-  const [newSkill, setNewSkill] = useState("");
   const [newInterest, setNewInterest] = useState("");
   const [currentExperience, setCurrentExperience] = useState<WorkExperience>({
     companyName: "",
@@ -136,20 +142,10 @@ const ProfileBuilder = () => {
 
   const progress = ((currentStep + 1) / steps.length) * 100;
 
-  const handleAddSkill = () => {
-    if (newSkill.trim() && !profileData.skills.includes(newSkill.trim())) {
-      setProfileData({
-        ...profileData,
-        skills: [...profileData.skills, newSkill.trim()],
-      });
-      setNewSkill("");
-    }
-  };
-
-  const handleRemoveSkill = (skill: string) => {
+  const handleSkillsChange = (skills: SkillWithProficiency[]) => {
     setProfileData({
       ...profileData,
-      skills: profileData.skills.filter((s) => s !== skill),
+      skills,
     });
   };
 
@@ -293,7 +289,12 @@ const ProfileBuilder = () => {
           degree: profileData.academic.degree.trim(),
           graduation_year: profileData.academic.graduationYear.trim(),
           gpa: profileData.academic.gpa?.trim() || null,
-          skills: profileData.skills.map(s => s.trim()),
+          skills: profileData.skills.map(s => s.name.trim()),
+          skills_with_proficiency: profileData.skills.map(s => ({
+            name: s.name.trim(),
+            proficiency: s.proficiency,
+            score: s.score,
+          })),
           interests: profileData.interests.map(i => i.trim()),
           career_goal: profileData.goals.careerGoal.trim(),
           target_industry: profileData.goals.targetIndustry.trim(),
@@ -528,43 +529,11 @@ const ProfileBuilder = () => {
 
             {/* Skills Step */}
             {currentStep === 1 && (
-              <div className="space-y-4">
-                <div className="flex gap-2">
-                  <Input
-                    placeholder="Enter a skill (e.g., Python, Communication)"
-                    value={newSkill}
-                    onChange={(e) => setNewSkill(e.target.value)}
-                    onKeyPress={(e) => e.key === "Enter" && (e.preventDefault(), handleAddSkill())}
-                  />
-                  <Button type="button" onClick={handleAddSkill}>
-                    Add
-                  </Button>
-                </div>
-                <div className="flex flex-wrap gap-2 min-h-[100px] p-4 border border-dashed border-border rounded-lg">
-                  {profileData.skills.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                      No skills added yet. Add at least 3 skills to continue.
-                    </p>
-                  ) : (
-                    profileData.skills.map((skill) => (
-                      <Badge
-                        key={skill}
-                        variant="secondary"
-                        className="text-sm py-1 px-3 flex items-center gap-2"
-                      >
-                        {skill}
-                        <X
-                          className="w-3 h-3 cursor-pointer hover:text-destructive"
-                          onClick={() => handleRemoveSkill(skill)}
-                        />
-                      </Badge>
-                    ))
-                  )}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {profileData.skills.length} of 3 minimum skills added
-                </p>
-              </div>
+              <SkillInput
+                skills={profileData.skills}
+                onSkillsChange={handleSkillsChange}
+                minSkills={3}
+              />
             )}
 
             {/* Interests Step */}
