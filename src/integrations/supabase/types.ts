@@ -66,6 +66,7 @@ export type Database = {
           id: string
           interests: string[]
           skills: string[]
+          skills_with_proficiency: Json | null
           target_industry: string | null
           timeframe: string | null
           university: string | null
@@ -83,6 +84,7 @@ export type Database = {
           id?: string
           interests?: string[]
           skills?: string[]
+          skills_with_proficiency?: Json | null
           target_industry?: string | null
           timeframe?: string | null
           university?: string | null
@@ -100,6 +102,7 @@ export type Database = {
           id?: string
           interests?: string[]
           skills?: string[]
+          skills_with_proficiency?: Json | null
           target_industry?: string | null
           timeframe?: string | null
           university?: string | null

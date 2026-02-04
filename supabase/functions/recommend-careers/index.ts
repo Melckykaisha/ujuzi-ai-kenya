@@ -13,6 +13,7 @@ function generateProfileHash(profile: any, workExperiences: any[]): string {
     university: profile.university,
     gpa: profile.gpa,
     skills: profile.skills?.sort() || [],
+    skills_with_proficiency: profile.skills_with_proficiency || [],
     interests: profile.interests?.sort() || [],
     career_goal: profile.career_goal,
     target_industry: profile.target_industry,
@@ -103,12 +104,16 @@ serve(async (req) => {
       });
     }
 
-    // Prepare user context for AI
+    // Prepare user context for AI - include skills with proficiency for better matching
+    const skillsWithProficiency = profile.skills_with_proficiency || 
+      (profile.skills?.map((s: string) => ({ name: s, proficiency: 'intermediate', score: 65 })) || []);
+    
     const userContext = {
       degree: profile.degree,
       university: profile.university,
       gpa: profile.gpa,
       skills: profile.skills,
+      skills_with_proficiency: skillsWithProficiency,
       interests: profile.interests,
       career_goal: profile.career_goal,
       target_industry: profile.target_industry,
@@ -139,7 +144,7 @@ serve(async (req) => {
         messages: [
           {
             role: "system",
-            content: `You are a career matching expert for the Kenyan job market. Analyze user profiles and match them with suitable careers based on their education, skills, interests, and experience. Return ONLY a JSON array of career IDs ranked by match score (0-100), with exactly 5 careers. Format: [{"career_id": "uuid", "match_score": 85, "reasoning": "brief reason"}]`
+            content: `You are a career matching expert for the Kenyan job market. Analyze user profiles and match them with suitable careers based on their education, skills (with proficiency levels: beginner=40%, intermediate=65%, advanced=85%), interests, and experience. Consider skill proficiency when scoring matches - higher proficiency in required skills should result in higher match scores. Return ONLY a JSON array of career IDs ranked by match score (0-100), with exactly 5 careers. Format: [{"career_id": "uuid", "match_score": 85, "reasoning": "brief reason"}]`
           },
           {
             role: "user",
