@@ -2,10 +2,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { ArrowRight, CheckCircle2, Circle, Loader2, ExternalLink, TrendingUp, BarChart3, RefreshCw } from "lucide-react";
+import { ArrowRight, CheckCircle2, Circle, Loader2, ExternalLink, TrendingUp, BarChart3, RefreshCw, ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 interface CareerMatch {
   id: string;
@@ -40,6 +41,7 @@ const RecommendationsDashboard = ({ onExploreCareer }: RecommendationsDashboardP
   const [loading, setLoading] = useState(true);
   const [isCached, setIsCached] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [showAllCareers, setShowAllCareers] = useState(false);
 
   const fetchRecommendations = useCallback(async (forceRefresh = false) => {
     try {
@@ -153,37 +155,92 @@ const RecommendationsDashboard = ({ onExploreCareer }: RecommendationsDashboardP
               <p>Complete your profile to get personalized career recommendations</p>
             </div>
           ) : (
-            careerMatches.map((career) => (
-            <div
-              key={career.id}
-              className="border border-border rounded-lg p-4 hover:border-primary transition-all hover:card-shadow-hover"
-            >
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex-1">
-                  <h3 className="font-semibold text-lg">{career.title}</h3>
-                  <p className="text-sm text-muted-foreground mt-1">{career.salary}/month</p>
+            <>
+              {/* Top 3 careers always visible */}
+              {careerMatches.slice(0, 3).map((career) => (
+                <div
+                  key={career.id}
+                  className="border border-border rounded-lg p-4 hover:border-primary transition-all hover:card-shadow-hover"
+                >
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex-1">
+                      <h3 className="font-semibold text-lg">{career.title}</h3>
+                      <p className="text-sm text-muted-foreground mt-1">{career.salary}/month</p>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-2xl font-bold text-primary">{career.match}%</div>
+                      <div className="text-xs text-muted-foreground">Match</div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2 mb-3">
+                    {career.skills.map((skill) => (
+                      <Badge key={skill} variant="secondary">
+                        {skill}
+                      </Badge>
+                    ))}
+                  </div>
+                  <Button 
+                    className="w-full btn-hover-lift" 
+                    variant="outline"
+                    onClick={() => onExploreCareer?.(career)}
+                  >
+                    Explore Career <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
                 </div>
-                <div className="text-right">
-                  <div className="text-2xl font-bold text-primary">{career.match}%</div>
-                  <div className="text-xs text-muted-foreground">Match</div>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-2 mb-3">
-                {career.skills.map((skill) => (
-                  <Badge key={skill} variant="secondary">
-                    {skill}
-                  </Badge>
-                ))}
-              </div>
-              <Button 
-                className="w-full btn-hover-lift" 
-                variant="outline"
-                onClick={() => onExploreCareer?.(career)}
-              >
-                Explore Career <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </div>
-            ))
+              ))}
+
+              {/* Collapsible section for remaining careers */}
+              {careerMatches.length > 3 && (
+                <Collapsible open={showAllCareers} onOpenChange={setShowAllCareers}>
+                  <CollapsibleContent className="space-y-4">
+                    {careerMatches.slice(3).map((career) => (
+                      <div
+                        key={career.id}
+                        className="border border-border rounded-lg p-4 hover:border-primary transition-all hover:card-shadow-hover"
+                      >
+                        <div className="flex items-start justify-between mb-3">
+                          <div className="flex-1">
+                            <h3 className="font-semibold text-lg">{career.title}</h3>
+                            <p className="text-sm text-muted-foreground mt-1">{career.salary}/month</p>
+                          </div>
+                          <div className="text-right">
+                            <div className="text-2xl font-bold text-primary">{career.match}%</div>
+                            <div className="text-xs text-muted-foreground">Match</div>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap gap-2 mb-3">
+                          {career.skills.map((skill) => (
+                            <Badge key={skill} variant="secondary">
+                              {skill}
+                            </Badge>
+                          ))}
+                        </div>
+                        <Button 
+                          className="w-full btn-hover-lift" 
+                          variant="outline"
+                          onClick={() => onExploreCareer?.(career)}
+                        >
+                          Explore Career <ArrowRight className="ml-2 h-4 w-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </CollapsibleContent>
+                  <CollapsibleTrigger asChild>
+                    <Button variant="ghost" className="w-full mt-2">
+                      {showAllCareers ? (
+                        <>
+                          Show Less <ChevronUp className="ml-2 h-4 w-4" />
+                        </>
+                      ) : (
+                        <>
+                          Show {careerMatches.length - 3} More Careers <ChevronDown className="ml-2 h-4 w-4" />
+                        </>
+                      )}
+                    </Button>
+                  </CollapsibleTrigger>
+                </Collapsible>
+              )}
+            </>
           )}
         </CardContent>
       </Card>
