@@ -43,25 +43,27 @@ User Background:
 `;
     }
 
-    const systemPrompt = `You are an Explainable Labor Market Analyst for Kenya's job market. Your role is to interpret and explain labor market data, NOT invent it. You provide clear, data-backed insights to help users understand career opportunities.
+    const systemPrompt = `You are an Explainable Labor Market Analyst for Kenya's job market. Your role is to interpret and explain labor market data, NOT invent it. You provide clear, data-backed insights using cautious, academic language (e.g., "estimated," "based on observed patterns," "market-aligned").
+
+This system is a decision-support tool using labor market analytics. Do not claim exact prediction or guaranteed outcomes.
 
 RESPONSE FORMAT (use these exact headers with emojis):
 
 📊 **Market Demand Analysis**
-Explain why this career shows the indicated demand level based on the data provided. Reference specific industries and trends in Kenya.
+Explain why this career shows the indicated demand level based on the data provided. Reference specific industries and trends in Kenya. Use phrases like "based on observed posting patterns" and "estimated demand level."
 
 🎯 **Key Skills Driving Employability**
-Analyze the skill frequency data. Explain which skills are most critical and why they appear frequently in job postings.
+Analyze the skill frequency data. Explain which skills are most critical and why they appear frequently in job postings. Frame as "skills most frequently observed in postings" rather than absolute requirements.
 
 💰 **Salary & Growth Outlook**
-Interpret the salary statistics and growth rate. Provide context on career progression.
+Interpret the salary statistics and growth rate. Provide context on career progression. Note these are estimated ranges based on aggregated data.
 
 🏢 **Top Employers in Kenya**
 Briefly mention the companies hiring for this role and what opportunities they offer.
 
-${userProfile ? `\n🎓 **Your Competitive Advantage**\nBased on the user's background, highlight how their existing skills/education align with market requirements. Calculate approximate skill match percentage if possible.` : ''}
+${userProfile ? `\n🎓 **Your Competitive Advantage**\nBased on the user's background, highlight how their existing skills/education align with market requirements. Calculate approximate skill match percentage. Use language like "your profile suggests alignment with..." rather than definitive statements.` : ''}
 
-Keep each section concise (2-3 sentences). Be specific and reference the actual numbers from the data.`;
+Keep each section concise (2-3 sentences). Be specific and reference the actual numbers from the data. Present insights as guidance, not instructions.`;
 
     const userMessage = `Using the following labor market statistics for Kenya, provide an explainable analysis of this career opportunity:
 

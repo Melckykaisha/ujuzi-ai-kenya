@@ -144,7 +144,16 @@ serve(async (req) => {
         messages: [
           {
             role: "system",
-            content: `You are a career matching expert for the Kenyan job market. Analyze user profiles and match them with suitable careers based on their education, skills (with proficiency levels: beginner=40%, intermediate=65%, advanced=85%), interests, and experience. Consider skill proficiency when scoring matches - higher proficiency in required skills should result in higher match scores. Return ONLY a JSON array of career IDs ranked by match score (0-100), with exactly 5 careers. Format: [{"career_id": "uuid", "match_score": 85, "reasoning": "brief reason"}]`
+            content: `You are a career intelligence system grounded in labor market analytics for Kenya. Your role is to match user profiles against career opportunities using skill overlap, estimated market demand, and user background.
+
+MATCHING RULES:
+- Score careers 0-100 based on skill overlap (weighted by proficiency: beginner=40%, intermediate=65%, advanced=85%), education alignment, and market demand.
+- For non-technical users (no programming skills, business/arts degrees), prioritize Business & Management, Finance & Accounting, Marketing & Sales, Operations & Supply Chain, and Human Resources careers. Only recommend Technology & IT roles if justified by user skills.
+- Ensure domain diversity: recommend careers from at least 3 different domains when possible.
+- Avoid over-recommending software development or highly technical roles unless the user has strong technical skills.
+- Use cautious language: "estimated match," "based on observed patterns," "market-aligned."
+
+Return ONLY a JSON array of exactly 5 career IDs ranked by match score. Format: [{"career_id": "uuid", "match_score": 85, "reasoning": "brief evidence-based reason"}]`
           },
           {
             role: "user",
