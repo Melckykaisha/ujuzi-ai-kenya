@@ -40,30 +40,34 @@ const ChatInterface = forwardRef<ChatInterfaceRef, ChatInterfaceProps>(({ isFull
           .single();
 
         if (profile) {
-          const nameParts = profile.full_name?.split(' ') || [];
-          const lastName = nameParts.length > 1 ? nameParts[nameParts.length - 1] : nameParts[0];
+          const firstName = profile.full_name?.split(' ')[0] || 'there';
           
-          let welcomeMessage = `Hello ${lastName}! I'm your AI career companion. `;
+          let welcomeMessage = `Hello ${firstName} 👋\n\n`;
           
-          if (profile.degree) {
-            welcomeMessage += `From your profile, I see you have a ${profile.degree}`;
-            if (profile.university) {
-              welcomeMessage += ` from ${profile.university}`;
+          if (profile.degree || (profile.skills && profile.skills.length > 0)) {
+            welcomeMessage += `I see you have `;
+            if (profile.skills && profile.skills.length > 0) {
+              welcomeMessage += `experience in **${profile.skills.slice(0, 4).join(', ')}**`;
             }
-            welcomeMessage += '. ';
+            if (profile.degree) {
+              welcomeMessage += `${profile.skills?.length ? ' and' : ''} a background in **${profile.degree}**`;
+              if (profile.university) {
+                welcomeMessage += ` from ${profile.university}`;
+              }
+            }
+            welcomeMessage += '.\n\n';
           }
           
-          if (profile.skills && profile.skills.length > 0) {
-            welcomeMessage += `Your skills in ${profile.skills.slice(0, 3).join(', ')} are valuable. `;
-          }
+          welcomeMessage += `Based on current demand in Kenya's job market, I can help you understand:\n`;
+          welcomeMessage += `• 📊 Why certain careers align with your profile\n`;
+          welcomeMessage += `• ⚠️ Skill gaps and how to address them\n`;
+          welcomeMessage += `• 💰 Salary trends and growth outlook\n\n`;
           
           if (profile.career_goal) {
-            welcomeMessage += `I'm here to help you achieve your goal of ${profile.career_goal}. `;
-          } else {
-            welcomeMessage += `I'm here to help you navigate Kenya's job market and find the perfect career path. `;
+            welcomeMessage += `I see your goal is **${profile.career_goal}** — I'll keep that in focus. `;
           }
           
-          welcomeMessage += `How can I assist you today?`;
+          welcomeMessage += `What would you like to explore?`;
           
           setMessages([{
             id: "1",
