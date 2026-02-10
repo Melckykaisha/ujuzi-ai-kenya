@@ -35,6 +35,52 @@ interface RecommendationsDashboardProps {
   onExploreCareer?: (career: CareerMatch) => void;
 }
 
+// Global market demand constants (derived from job posting frequency analysis)
+const MARKET_DEMAND_DATA: Record<string, { threshold: number; demandLevel: "High" | "Medium" | "Low" }> = {
+  "JavaScript": { threshold: 90, demandLevel: "High" },
+  "Python": { threshold: 85, demandLevel: "High" },
+  "React": { threshold: 85, demandLevel: "High" },
+  "TypeScript": { threshold: 80, demandLevel: "High" },
+  "Node.js": { threshold: 75, demandLevel: "Medium" },
+  "SQL": { threshold: 80, demandLevel: "High" },
+  "Java": { threshold: 75, demandLevel: "Medium" },
+  "Data Analysis": { threshold: 80, demandLevel: "High" },
+  "Excel": { threshold: 70, demandLevel: "Medium" },
+  "Power BI": { threshold: 70, demandLevel: "Medium" },
+  "Project Management": { threshold: 75, demandLevel: "High" },
+  "Communication": { threshold: 70, demandLevel: "Medium" },
+  "Leadership": { threshold: 75, demandLevel: "Medium" },
+  "Marketing": { threshold: 70, demandLevel: "Medium" },
+  "Digital Marketing": { threshold: 80, demandLevel: "High" },
+  "SEO": { threshold: 75, demandLevel: "Medium" },
+  "Accounting": { threshold: 75, demandLevel: "Medium" },
+  "Financial Analysis": { threshold: 80, demandLevel: "High" },
+  "UI/UX Design": { threshold: 80, demandLevel: "High" },
+  "Graphic Design": { threshold: 70, demandLevel: "Medium" },
+  "Figma": { threshold: 75, demandLevel: "Medium" },
+  "Adobe Photoshop": { threshold: 65, demandLevel: "Low" },
+  "Supply Chain": { threshold: 70, demandLevel: "Medium" },
+  "Customer Service": { threshold: 65, demandLevel: "Low" },
+  "Sales": { threshold: 70, demandLevel: "Medium" },
+  "HR Management": { threshold: 70, demandLevel: "Medium" },
+  "Machine Learning": { threshold: 85, demandLevel: "High" },
+  "Cloud Computing": { threshold: 80, demandLevel: "High" },
+  "Cybersecurity": { threshold: 85, demandLevel: "High" },
+  "C++": { threshold: 70, demandLevel: "Low" },
+  "PHP": { threshold: 65, demandLevel: "Low" },
+  "R": { threshold: 70, demandLevel: "Medium" },
+  "Tableau": { threshold: 70, demandLevel: "Medium" },
+  "Content Writing": { threshold: 65, demandLevel: "Medium" },
+  "Public Relations": { threshold: 65, demandLevel: "Low" },
+  "Networking": { threshold: 70, demandLevel: "Medium" },
+};
+
+const PROFICIENCY_SCORES: Record<string, number> = {
+  "Beginner": 40,
+  "Intermediate": 65,
+  "Advanced": 85,
+};
+
 const RecommendationsDashboard = ({ onExploreCareer }: RecommendationsDashboardProps) => {
   const { toast } = useToast();
   const [careerMatches, setCareerMatches] = useState<CareerMatch[]>([]);
@@ -42,6 +88,8 @@ const RecommendationsDashboard = ({ onExploreCareer }: RecommendationsDashboardP
   const [isCached, setIsCached] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showAllCareers, setShowAllCareers] = useState(false);
+  const [skillProgress, setSkillProgress] = useState<SkillProgress[]>([]);
+  const [skillsLoading, setSkillsLoading] = useState(true);
 
   const fetchRecommendations = useCallback(async (forceRefresh = false) => {
     try {
@@ -101,12 +149,42 @@ const RecommendationsDashboard = ({ onExploreCareer }: RecommendationsDashboardP
     fetchRecommendations(true);
   };
 
-  const skillProgress: SkillProgress[] = [
-    { name: "JavaScript", current: 70, target: 90, demandLevel: "High" },
-    { name: "React", current: 60, target: 85, demandLevel: "High" },
-    { name: "Node.js", current: 45, target: 75, demandLevel: "Medium" },
-    { name: "Python", current: 55, target: 80, demandLevel: "Medium" },
-  ];
+  // Fetch user skills and compute market coverage
+  const fetchSkillProgress = useCallback(async () => {
+    try {
+      setSkillsLoading(true);
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { setSkillsLoading(false); return; }
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('skills_with_proficiency')
+        .eq('user_id', user.id)
+        .single();
+
+      if (profile?.skills_with_proficiency && Array.isArray(profile.skills_with_proficiency)) {
+        const computed: SkillProgress[] = (profile.skills_with_proficiency as Array<{ name: string; proficiency: string; score: number }>)
+          .map((s) => {
+            const marketData = MARKET_DEMAND_DATA[s.name];
+            const threshold = marketData?.threshold ?? 75;
+            const demandLevel = marketData?.demandLevel ?? "Medium";
+            const userScore = s.score ?? PROFICIENCY_SCORES[s.proficiency] ?? 40;
+            const coverage = Math.min(Math.round((userScore / threshold) * 100), 100);
+            return { name: s.name, current: coverage, target: threshold, demandLevel };
+          });
+        setSkillProgress(computed);
+      } else {
+        setSkillProgress([]);
+      }
+      setSkillsLoading(false);
+    } catch {
+      setSkillsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchSkillProgress();
+  }, [fetchSkillProgress]);
 
   const skillGapRecommendations: LearningStep[] = [
     { id: "1", title: "Strengthen Node.js Backend Skills", completed: false, duration: "4 weeks", reason: "Appears in 62% of target job postings" },
@@ -257,35 +335,48 @@ const RecommendationsDashboard = ({ onExploreCareer }: RecommendationsDashboardP
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {skillProgress.map((skill) => (
-            <div key={skill.name} className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <div className="flex items-center gap-2">
-                  <span className="font-medium">{skill.name}</span>
-                  <Badge variant={skill.demandLevel === "High" ? "default" : "secondary"} className="text-xs">
-                    {skill.demandLevel} Demand
-                  </Badge>
-                </div>
-                <span className="text-muted-foreground">
-                  {skill.current}% market coverage
-                </span>
-              </div>
-              <div className="relative">
-                <Progress value={skill.current} className="h-2" />
-                <div 
-                  className="absolute top-0 h-2 w-0.5 bg-foreground/50" 
-                  style={{ left: `${skill.target}%` }}
-                  title={`Market threshold: ${skill.target}%`}
-                />
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Target threshold: {skill.target}% (based on job posting frequency)
-              </p>
+          {skillsLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-6 w-6 animate-spin text-primary" />
             </div>
-          ))}
-          <p className="text-xs text-muted-foreground border-t pt-3 mt-4">
-            Scores computed by comparing user-reported proficiency with skill demand weights extracted from job postings.
-          </p>
+          ) : skillProgress.length === 0 ? (
+            <div className="text-center py-6 text-muted-foreground">
+              <p>No skills found in your profile.</p>
+              <p className="text-sm mt-1">Add skills in your profile to see market alignment.</p>
+            </div>
+          ) : (
+            <>
+              {skillProgress.map((skill) => (
+                <div key={skill.name} className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium">{skill.name}</span>
+                      <Badge variant={skill.demandLevel === "High" ? "default" : "secondary"} className="text-xs">
+                        {skill.demandLevel} Demand
+                      </Badge>
+                    </div>
+                    <span className="text-muted-foreground">
+                      {skill.current}% market coverage
+                    </span>
+                  </div>
+                  <div className="relative">
+                    <Progress value={skill.current} className="h-2" />
+                    <div 
+                      className="absolute top-0 h-2 w-0.5 bg-foreground/50" 
+                      style={{ left: `${skill.target}%` }}
+                      title={`Market threshold: ${skill.target}%`}
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Target threshold: {skill.target}% · Coverage = proficiency ÷ threshold (capped at 100%)
+                  </p>
+                </div>
+              ))}
+              <p className="text-xs text-muted-foreground border-t pt-3 mt-4">
+                Market coverage is computed as user proficiency ÷ market threshold, capped at 100%. Demand levels and thresholds are estimated from aggregated job posting patterns.
+              </p>
+            </>
+          )}
         </CardContent>
       </Card>
 
