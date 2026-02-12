@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.career-explain]
 verify_jwt = false
+
+[functions.skill-explain]
+verify_jwt = false
