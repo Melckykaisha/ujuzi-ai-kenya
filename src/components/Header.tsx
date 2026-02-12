@@ -50,7 +50,7 @@ const Header = ({ showNavigation = true }: { showNavigation?: boolean }) => {
   const navItems = [
     { name: "Home", path: "/" },
     { name: "Career Paths", path: "/career-paths" },
-    { name: "Learning Resources", path: "/learning" },
+    { name: "Market-Aligned Skill Development", path: "/learning" },
     { name: "Profile", path: "/profile" },
   ];
 
