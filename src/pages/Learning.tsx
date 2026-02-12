@@ -1,193 +1,315 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { BookOpen, Clock, Award, ExternalLink } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { BookOpen, Clock, TrendingUp, AlertCircle, CheckCircle2, ExternalLink, Loader2, BarChart3 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+
+// Same market demand constants used across the app
+const MARKET_DEMAND_DATA: Record<string, { threshold: number; demandLevel: "High" | "Medium" | "Low"; frequency: number }> = {
+  "JavaScript": { threshold: 90, demandLevel: "High", frequency: 85 },
+  "Python": { threshold: 85, demandLevel: "High", frequency: 78 },
+  "React": { threshold: 85, demandLevel: "High", frequency: 72 },
+  "TypeScript": { threshold: 80, demandLevel: "High", frequency: 68 },
+  "Node.js": { threshold: 75, demandLevel: "Medium", frequency: 62 },
+  "SQL": { threshold: 80, demandLevel: "High", frequency: 71 },
+  "Java": { threshold: 75, demandLevel: "Medium", frequency: 58 },
+  "Data Analysis": { threshold: 80, demandLevel: "High", frequency: 65 },
+  "Excel": { threshold: 70, demandLevel: "Medium", frequency: 55 },
+  "Power BI": { threshold: 70, demandLevel: "Medium", frequency: 48 },
+  "Project Management": { threshold: 75, demandLevel: "High", frequency: 60 },
+  "Communication": { threshold: 70, demandLevel: "Medium", frequency: 52 },
+  "Leadership": { threshold: 75, demandLevel: "Medium", frequency: 50 },
+  "Marketing": { threshold: 70, demandLevel: "Medium", frequency: 45 },
+  "Digital Marketing": { threshold: 80, demandLevel: "High", frequency: 58 },
+  "SEO": { threshold: 75, demandLevel: "Medium", frequency: 42 },
+  "Accounting": { threshold: 75, demandLevel: "Medium", frequency: 48 },
+  "Financial Analysis": { threshold: 80, demandLevel: "High", frequency: 55 },
+  "UI/UX Design": { threshold: 80, demandLevel: "High", frequency: 62 },
+  "Graphic Design": { threshold: 70, demandLevel: "Medium", frequency: 40 },
+  "Figma": { threshold: 75, demandLevel: "Medium", frequency: 45 },
+  "Adobe Photoshop": { threshold: 65, demandLevel: "Low", frequency: 30 },
+  "Supply Chain": { threshold: 70, demandLevel: "Medium", frequency: 38 },
+  "Customer Service": { threshold: 65, demandLevel: "Low", frequency: 35 },
+  "Sales": { threshold: 70, demandLevel: "Medium", frequency: 50 },
+  "HR Management": { threshold: 70, demandLevel: "Medium", frequency: 42 },
+  "Machine Learning": { threshold: 85, demandLevel: "High", frequency: 60 },
+  "Cloud Computing": { threshold: 80, demandLevel: "High", frequency: 65 },
+  "Cybersecurity": { threshold: 85, demandLevel: "High", frequency: 62 },
+  "C++": { threshold: 70, demandLevel: "Low", frequency: 28 },
+  "PHP": { threshold: 65, demandLevel: "Low", frequency: 25 },
+  "R": { threshold: 70, demandLevel: "Medium", frequency: 35 },
+  "Tableau": { threshold: 70, demandLevel: "Medium", frequency: 38 },
+  "Content Writing": { threshold: 65, demandLevel: "Medium", frequency: 32 },
+  "Public Relations": { threshold: 65, demandLevel: "Low", frequency: 22 },
+  "Networking": { threshold: 70, demandLevel: "Medium", frequency: 40 },
+};
+
+const PROFICIENCY_SCORES: Record<string, number> = {
+  "Beginner": 40,
+  "Intermediate": 65,
+  "Advanced": 85,
+};
+
+interface SkillGap {
+  skill: string;
+  frequency: number;
+  demandLevel: "High" | "Medium" | "Low";
+  threshold: number;
+  userProficiency: number;
+  gapSize: number;
+  estimatedWeeks: number;
+  isMissing: boolean;
+}
+
+const RESOURCE_SUGGESTIONS: Record<string, { platforms: string[]; practice: string[]; certifications: string[]; projectIdeas: string[] }> = {
+  "JavaScript": { platforms: ["freeCodeCamp", "Coursera", "Ajira Digital"], practice: ["GitHub open-source projects", "Codewars challenges"], certifications: ["Meta Front-End Developer"], projectIdeas: ["Build a task manager app", "Create an interactive dashboard"] },
+  "Python": { platforms: ["freeCodeCamp", "Coursera", "Ajira Digital"], practice: ["Kaggle competitions", "LeetCode"], certifications: ["Google IT Automation with Python"], projectIdeas: ["Data analysis on Kenyan datasets", "Automate spreadsheet tasks"] },
+  "React": { platforms: ["freeCodeCamp", "Coursera"], practice: ["GitHub projects", "Frontend Mentor"], certifications: ["Meta Front-End Developer"], projectIdeas: ["Build a portfolio site", "Create a job board UI"] },
+  "SQL": { platforms: ["freeCodeCamp", "Coursera"], practice: ["SQLZoo", "HackerRank SQL"], certifications: ["Google Data Analytics"], projectIdeas: ["Analyze public datasets", "Build a reporting dashboard"] },
+  "Machine Learning": { platforms: ["Coursera", "Kaggle Learn"], practice: ["Kaggle competitions", "Papers with Code"], certifications: ["Google ML Engineer"], projectIdeas: ["Predict market trends", "Build a recommendation system"] },
+  "default": { platforms: ["freeCodeCamp", "Coursera", "Ajira Digital"], practice: ["GitHub projects", "Community forums"], certifications: ["Explore industry certifications"], projectIdeas: ["Build a portfolio project demonstrating this skill"] },
+};
+
+const getResources = (skill: string) => RESOURCE_SUGGESTIONS[skill] || RESOURCE_SUGGESTIONS["default"];
+
+const getEstimatedWeeks = (gap: number): number => {
+  if (gap >= 0.30) return 4;
+  if (gap >= 0.15) return 3;
+  return 2;
+};
+
+const demandColor = (level: "High" | "Medium" | "Low") => {
+  switch (level) {
+    case "High": return "bg-destructive/10 text-destructive border-destructive/20";
+    case "Medium": return "bg-primary/10 text-primary border-primary/20";
+    case "Low": return "bg-muted text-muted-foreground border-border";
+  }
+};
 
 const Learning = () => {
-  const [activeTab, setActiveTab] = useState("free");
+  const [loading, setLoading] = useState(true);
+  const [profileIncomplete, setProfileIncomplete] = useState(false);
+  const [skillGaps, setSkillGaps] = useState<SkillGap[]>([]);
 
-  const freeResources = [
-    {
-      id: "1",
-      title: "Web Development Fundamentals",
-      provider: "Ajira Digital",
-      duration: "6 weeks",
-      level: "Beginner",
-      skills: ["HTML", "CSS", "JavaScript"],
-      description: "Learn the basics of web development with hands-on projects.",
-    },
-    {
-      id: "2",
-      title: "Google Digital Skills",
-      provider: "Google Digital Skills Africa",
-      duration: "4 weeks",
-      level: "Beginner",
-      skills: ["Digital Marketing", "SEO", "Analytics"],
-      description: "Master digital marketing essentials for the modern workplace.",
-    },
-    {
-      id: "3",
-      title: "Python for Data Analysis",
-      provider: "eMobilis",
-      duration: "8 weeks",
-      level: "Intermediate",
-      skills: ["Python", "Pandas", "Data Visualization"],
-      description: "Analyze data and create insights using Python programming.",
-    },
-  ];
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) { setProfileIncomplete(true); setLoading(false); return; }
 
-  const paidResources = [
-    {
-      id: "1",
-      title: "Full Stack Web Development",
-      provider: "Coursera",
-      price: "KSh 12,500",
-      duration: "12 weeks",
-      level: "Intermediate",
-      skills: ["React", "Node.js", "MongoDB", "REST APIs"],
-      description: "Become a full-stack developer with this comprehensive course.",
-    },
-    {
-      id: "2",
-      title: "Professional UX Design",
-      provider: "Udemy",
-      price: "KSh 8,500",
-      duration: "10 weeks",
-      level: "Beginner",
-      skills: ["Figma", "User Research", "Prototyping", "UI Design"],
-      description: "Design beautiful and user-friendly digital products.",
-    },
-    {
-      id: "3",
-      title: "Data Science Career Track",
-      provider: "DataCamp",
-      price: "KSh 25,000",
-      duration: "24 weeks",
-      level: "Advanced",
-      skills: ["Python", "Machine Learning", "SQL", "Statistics"],
-      description: "Launch your career in data science with industry projects.",
-    },
-  ];
+        // Fetch profile and matched careers
+        const [profileRes, careersRes] = await Promise.all([
+          supabase.from("profiles").select("skills_with_proficiency").eq("user_id", user.id).maybeSingle(),
+          supabase.from("user_recommendations").select("recommendations").eq("user_id", user.id).maybeSingle(),
+        ]);
 
-  const localTraining = [
-    {
-      id: "1",
-      title: "Mobile App Development Bootcamp",
-      provider: "Moringa School",
-      location: "Nairobi",
-      price: "KSh 180,000",
-      duration: "15 weeks",
-      level: "Intensive",
-      skills: ["React Native", "Flutter", "Mobile UI", "APIs"],
-      description: "Full-time intensive bootcamp with job placement support.",
-    },
-    {
-      id: "2",
-      title: "Digital Marketing Certification",
-      provider: "Strathmore Business School",
-      location: "Nairobi",
-      price: "KSh 65,000",
-      duration: "8 weeks",
-      level: "Professional",
-      skills: ["Marketing Strategy", "Social Media", "Content", "Analytics"],
-      description: "Professional certification recognized by Kenyan employers.",
-    },
-  ];
+        const skillsData = profileRes.data?.skills_with_proficiency as Array<{ skill: string; proficiency: string }> | null;
+        if (!skillsData || skillsData.length === 0) {
+          setProfileIncomplete(true);
+          setLoading(false);
+          return;
+        }
 
-  const renderCourseCard = (course: any, showPrice = false) => (
-    <Card key={course.id} className="card-shadow hover:card-shadow-hover transition-all">
-      <CardHeader>
-        <div className="flex justify-between items-start mb-2">
-          <div className="flex-1">
-            <CardTitle className="text-lg mb-1">{course.title}</CardTitle>
-            <CardDescription>{course.provider}</CardDescription>
-          </div>
-          <Badge>{course.level}</Badge>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">{course.description}</p>
+        // Build user skill map
+        const userSkillMap: Record<string, number> = {};
+        skillsData.forEach(s => {
+          userSkillMap[s.skill] = (PROFICIENCY_SCORES[s.proficiency] || 40) / 100;
+        });
 
-        <div className="flex items-center gap-4 text-sm">
-          <div className="flex items-center gap-1">
-            <Clock className="h-4 w-4 text-muted-foreground" />
-            <span>{course.duration}</span>
-          </div>
-          {showPrice && course.price && (
-            <div className="flex items-center gap-1 font-semibold text-primary">
-              <span>{course.price}</span>
-            </div>
-          )}
-          {course.location && (
-            <div className="text-muted-foreground">
-              📍 {course.location}
-            </div>
-          )}
-        </div>
+        // Get required skills from matched careers
+        const requiredSkills = new Set<string>();
+        if (careersRes.data?.recommendations) {
+          const recs = careersRes.data.recommendations as any;
+          const careers = recs.careers || recs;
+          if (Array.isArray(careers)) {
+            careers.forEach((c: any) => {
+              (c.skills || c.required_skills || []).forEach((s: string) => requiredSkills.add(s));
+            });
+          }
+        }
+        // Also include all market skills if no career matches
+        if (requiredSkills.size === 0) {
+          Object.keys(MARKET_DEMAND_DATA).forEach(s => requiredSkills.add(s));
+        }
 
-        <div>
-          <p className="text-sm font-medium mb-2">What you'll learn:</p>
-          <div className="flex flex-wrap gap-2">
-            {course.skills.map((skill: string) => (
-              <Badge key={skill} variant="outline">
-                {skill}
-              </Badge>
-            ))}
-          </div>
-        </div>
+        // Compute gaps
+        const gaps: SkillGap[] = [];
+        requiredSkills.forEach(skill => {
+          const market = MARKET_DEMAND_DATA[skill];
+          if (!market) return;
 
-        <Button className="w-full btn-hover-lift">
-          View Details <ExternalLink className="ml-2 h-4 w-4" />
-        </Button>
-      </CardContent>
-    </Card>
-  );
+          const userProf = userSkillMap[skill];
+          const threshold = market.threshold / 100;
+
+          if (userProf === undefined) {
+            // Missing skill
+            gaps.push({
+              skill,
+              frequency: market.frequency,
+              demandLevel: market.demandLevel,
+              threshold: market.threshold,
+              userProficiency: 0,
+              gapSize: threshold,
+              estimatedWeeks: getEstimatedWeeks(threshold),
+              isMissing: true,
+            });
+          } else if (userProf < threshold) {
+            // Weak skill
+            const gap = threshold - userProf;
+            gaps.push({
+              skill,
+              frequency: market.frequency,
+              demandLevel: market.demandLevel,
+              threshold: market.threshold,
+              userProficiency: Math.round(userProf * 100),
+              gapSize: gap,
+              estimatedWeeks: getEstimatedWeeks(gap),
+              isMissing: false,
+            });
+          }
+          // Sufficient skills are excluded
+        });
+
+        // Sort by frequency desc, then gap size desc
+        gaps.sort((a, b) => b.frequency - a.frequency || b.gapSize - a.gapSize);
+        setSkillGaps(gaps);
+      } catch (err) {
+        console.error("Error fetching learning data:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <Header />
-      
+
       <main className="pt-24 pb-8 px-4 flex-grow">
-        <div className="container mx-auto max-w-6xl">
+        <div className="container mx-auto max-w-5xl">
           <div className="mb-8">
-            <h1 className="text-4xl font-bold mb-4">Learning Resources</h1>
+            <h1 className="text-4xl font-bold mb-3">Market-Aligned Skill Development</h1>
             <p className="text-lg text-muted-foreground">
-              Upskill with courses and training programs tailored for Kenyan professionals
+              Resources are suggested based on quantified skill gaps and Kenyan labor market demand.
             </p>
           </div>
 
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="free">Free Courses</TabsTrigger>
-              <TabsTrigger value="paid">Paid Online</TabsTrigger>
-              <TabsTrigger value="local">Local Training</TabsTrigger>
-            </TabsList>
+          {loading ? (
+            <div className="flex items-center justify-center py-20">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <span className="ml-3 text-muted-foreground">Analyzing your skill gaps...</span>
+            </div>
+          ) : profileIncomplete ? (
+            <Card className="border-dashed">
+              <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+                <AlertCircle className="h-12 w-12 text-muted-foreground mb-4" />
+                <h2 className="text-xl font-semibold mb-2">Profile Incomplete</h2>
+                <p className="text-muted-foreground max-w-md">
+                  Complete your skill profile to receive personalized resource guidance.
+                </p>
+              </CardContent>
+            </Card>
+          ) : skillGaps.length === 0 ? (
+            <Card className="border-primary/30 bg-primary/5">
+              <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+                <CheckCircle2 className="h-12 w-12 text-primary mb-4" />
+                <h2 className="text-xl font-semibold mb-2">Strong Market Alignment</h2>
+                <p className="text-muted-foreground max-w-md">
+                  You are currently well aligned with market demand. Consider advanced specialization or portfolio projects.
+                </p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground flex items-center gap-2">
+                <BarChart3 className="h-4 w-4" />
+                {skillGaps.length} skill gap{skillGaps.length !== 1 ? "s" : ""} identified — prioritized by market frequency and gap size.
+              </p>
 
-            <TabsContent value="free" className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {freeResources.map((course) => renderCourseCard(course))}
-              </div>
-            </TabsContent>
+                {skillGaps.map((gap) => {
+                  const resources = getResources(gap.skill);
+                  return (
+                    <Card key={gap.skill} className="hover:shadow-md transition-shadow">
+                      <CardHeader className="pb-3">
+                        <div className="flex items-start justify-between">
+                          <CardTitle className="text-lg">{gap.skill}</CardTitle>
+                          <Badge className={demandColor(gap.demandLevel)}>{gap.demandLevel} Demand</Badge>
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          Appears in <span className="font-semibold text-foreground">{gap.frequency}%</span> of target job postings
+                        </p>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        {/* Proficiency vs Threshold */}
+                        <div className="space-y-2">
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">
+                              {gap.isMissing ? "Missing from profile" : `Your proficiency: ${gap.userProficiency}%`}
+                            </span>
+                            <span className="text-muted-foreground">Target: {gap.threshold}%</span>
+                          </div>
+                          <div className="relative">
+                            <Progress value={gap.userProficiency} className="h-2" />
+                            <div
+                              className="absolute top-0 h-2 w-0.5 bg-foreground/60"
+                              style={{ left: `${gap.threshold}%` }}
+                            />
+                          </div>
+                          <div className="flex justify-between text-xs text-muted-foreground">
+                            <span>Gap: {Math.round(gap.gapSize * 100)}%</span>
+                            <div className="flex items-center gap-1">
+                              <Clock className="h-3 w-3" />
+                              <span>~{gap.estimatedWeeks} weeks to close</span>
+                            </div>
+                          </div>
+                        </div>
 
-            <TabsContent value="paid" className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {paidResources.map((course) => renderCourseCard(course, true))}
-              </div>
-            </TabsContent>
+                        {/* Resource Categories */}
+                        <div className="space-y-2 pt-2 border-t border-border">
+                          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Suggested Resources</p>
+                          <div className="space-y-1.5">
+                            <div className="flex items-start gap-2 text-sm">
+                              <BookOpen className="h-4 w-4 mt-0.5 text-primary shrink-0" />
+                              <span>Learn: {resources.platforms.join(", ")}</span>
+                            </div>
+                            <div className="flex items-start gap-2 text-sm">
+                              <TrendingUp className="h-4 w-4 mt-0.5 text-primary shrink-0" />
+                              <span>Practice: {resources.practice.join(", ")}</span>
+                            </div>
+                            {resources.certifications.length > 0 && (
+                              <div className="flex items-start gap-2 text-sm">
+                                <ExternalLink className="h-4 w-4 mt-0.5 text-primary shrink-0" />
+                                <span>Certify: {resources.certifications.join(", ")}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
 
-            <TabsContent value="local" className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {localTraining.map((course) => renderCourseCard(course, true))}
+                        {/* Project Idea */}
+                        <div className="bg-muted/50 rounded-md p-3">
+                          <p className="text-xs font-medium text-muted-foreground mb-1">💡 Project Idea</p>
+                          <p className="text-sm">{resources.projectIdeas[0]}</p>
+                        </div>
+
+                        <p className="text-xs text-muted-foreground italic">
+                          Based on labor market analytics and skill gap computation.
+                        </p>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
               </div>
-            </TabsContent>
-          </Tabs>
+            </div>
+          )}
         </div>
       </main>
-      
+
       <Footer />
     </div>
   );
