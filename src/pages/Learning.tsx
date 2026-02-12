@@ -4,8 +4,9 @@ import Footer from "@/components/Footer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { BookOpen, Clock, TrendingUp, AlertCircle, CheckCircle2, ExternalLink, Loader2, BarChart3 } from "lucide-react";
+import { BookOpen, Clock, TrendingUp, AlertCircle, CheckCircle2, ExternalLink, Loader2, BarChart3, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import SkillExplainModal from "@/components/SkillExplainModal";
 
 // Same market demand constants used across the app
 const MARKET_DEMAND_DATA: Record<string, { threshold: number; demandLevel: "High" | "Medium" | "Low"; frequency: number }> = {
@@ -93,6 +94,10 @@ const Learning = () => {
   const [loading, setLoading] = useState(true);
   const [profileIncomplete, setProfileIncomplete] = useState(false);
   const [skillGaps, setSkillGaps] = useState<SkillGap[]>([]);
+  const [selectedSkill, setSelectedSkill] = useState<SkillGap | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [matchedCareers, setMatchedCareers] = useState<Array<{ title: string; match: number; skills?: string[] }>>([]);
+  const [userProfile, setUserProfile] = useState<{ degree?: string; skills?: string[]; interests?: string[] } | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -102,7 +107,7 @@ const Learning = () => {
 
         // Fetch profile and matched careers
         const [profileRes, careersRes] = await Promise.all([
-          supabase.from("profiles").select("skills_with_proficiency").eq("user_id", user.id).maybeSingle(),
+          supabase.from("profiles").select("skills_with_proficiency, degree, skills, interests").eq("user_id", user.id).maybeSingle(),
           supabase.from("user_recommendations").select("recommendations").eq("user_id", user.id).maybeSingle(),
         ]);
 
@@ -113,6 +118,13 @@ const Learning = () => {
           return;
         }
 
+        // Store user profile for modal
+        setUserProfile({
+          degree: profileRes.data?.degree || undefined,
+          skills: (profileRes.data?.skills as string[]) || [],
+          interests: (profileRes.data?.interests as string[]) || [],
+        });
+
         // Build user skill map
         const userSkillMap: Record<string, number> = {};
         skillsData.forEach(s => {
@@ -121,15 +133,20 @@ const Learning = () => {
 
         // Get required skills from matched careers
         const requiredSkills = new Set<string>();
+        const parsedCareers: Array<{ title: string; match: number; skills?: string[] }> = [];
         if (careersRes.data?.recommendations) {
           const recs = careersRes.data.recommendations as any;
           const careers = recs.careers || recs;
           if (Array.isArray(careers)) {
             careers.forEach((c: any) => {
-              (c.skills || c.required_skills || []).forEach((s: string) => requiredSkills.add(s));
+              const skills = c.skills || c.required_skills || [];
+              skills.forEach((s: string) => requiredSkills.add(s));
+              parsedCareers.push({ title: c.title, match: c.match || c.match_score || 0, skills });
             });
           }
         }
+        setMatchedCareers(parsedCareers);
+
         // Also include all market skills if no career matches
         if (requiredSkills.size === 0) {
           Object.keys(MARKET_DEMAND_DATA).forEach(s => requiredSkills.add(s));
@@ -235,11 +252,18 @@ const Learning = () => {
                 {skillGaps.map((gap) => {
                   const resources = getResources(gap.skill);
                   return (
-                    <Card key={gap.skill} className="hover:shadow-md transition-shadow">
+                    <Card
+                      key={gap.skill}
+                      className="hover:shadow-md transition-shadow cursor-pointer group"
+                      onClick={() => { setSelectedSkill(gap); setModalOpen(true); }}
+                    >
                       <CardHeader className="pb-3">
                         <div className="flex items-start justify-between">
                           <CardTitle className="text-lg">{gap.skill}</CardTitle>
-                          <Badge className={demandColor(gap.demandLevel)}>{gap.demandLevel} Demand</Badge>
+                          <div className="flex items-center gap-2">
+                            <Badge className={demandColor(gap.demandLevel)}>{gap.demandLevel} Demand</Badge>
+                            <Sparkles className="h-4 w-4 text-primary opacity-0 group-hover:opacity-100 transition-opacity" />
+                          </div>
                         </div>
                         <p className="text-sm text-muted-foreground">
                           Appears in <span className="font-semibold text-foreground">{gap.frequency}%</span> of target job postings
@@ -297,9 +321,14 @@ const Learning = () => {
                           <p className="text-sm">{resources.projectIdeas[0]}</p>
                         </div>
 
-                        <p className="text-xs text-muted-foreground italic">
-                          Based on labor market analytics and skill gap computation.
-                        </p>
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs text-muted-foreground italic">
+                            Based on labor market analytics and skill gap computation.
+                          </p>
+                          <span className="text-xs text-primary opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
+                            <Sparkles className="h-3 w-3" /> Explain
+                          </span>
+                        </div>
                       </CardContent>
                     </Card>
                   );
@@ -309,6 +338,14 @@ const Learning = () => {
           )}
         </div>
       </main>
+
+      <SkillExplainModal
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+        skillGap={selectedSkill}
+        matchedCareers={matchedCareers}
+        userProfile={userProfile}
+      />
 
       <Footer />
     </div>
