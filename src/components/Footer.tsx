@@ -1,5 +1,7 @@
 import courseraLogo from "@/assets/coursera-logo.png";
 import freecodecampLogo from "@/assets/freecodecamp-logo.svg";
+import ajiraLogo from "@/assets/ajira-logo.png";
+import mustLogo from "@/assets/must-logo.png";
 
 const Footer = () => {
   return (
@@ -29,12 +31,12 @@ const Footer = () => {
                 className="h-5 bg-black rounded px-1"
               />
               <img 
-                src="https://ajiradigital.go.ke/images/ajira-logo.svg" 
+                src={ajiraLogo} 
                 alt="Ajira Digital" 
                 className="h-5"
               />
               <img 
-                src="https://www.must.ac.ke/wp-content/uploads/2023/01/cropped-logo-1.png" 
+                src={mustLogo} 
                 alt="Meru University of Science and Technology" 
                 className="h-6"
               />
