@@ -419,8 +419,11 @@ const Landing = () => {
             </TabsContent>
           </Tabs>
 
-          {/* Privacy Notice */}
+          {/* Disclaimer */}
           <p className="mt-4 text-xs text-center text-muted-foreground">
+            This platform provides career guidance using data analysis of job market trends. It does not provide training or courses.
+          </p>
+          <p className="mt-2 text-xs text-center text-muted-foreground">
             By continuing, you agree to our Terms of Service and Privacy Policy
           </p>
         </div>
@@ -439,7 +442,7 @@ const Landing = () => {
               Your Future Career Starts Here
             </h1>
             <p className="text-lg text-muted-foreground">
-              Get personalized career recommendations, skill assessments, and learning paths tailored specifically for Kenyan graduates.
+              Get personalized career recommendations, skill gap analysis, and labor market insights tailored to Kenya's job market.
             </p>
           </div>
 
@@ -479,9 +482,9 @@ const Landing = () => {
                 <Users className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <h3 className="font-semibold mb-1">Curated Learning Resources</h3>
+                <h3 className="font-semibold mb-1">Explainable Skill Recommendations</h3>
                 <p className="text-sm text-muted-foreground">
-                  Access courses and materials from Google and Coursera to upskill quickly
+                  Understand why each skill matters based on real job demand data and market analytics
                 </p>
               </div>
             </div>
