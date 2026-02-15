@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { User, GraduationCap, Briefcase, Target, Download, X } from "lucide-react";
+import SkillInput, { SkillWithProficiency } from "@/components/SkillInput";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -29,6 +30,7 @@ const Profile = () => {
     graduationYear: string;
     gpa?: string;
     skills: string[];
+    skillsWithProficiency: SkillWithProficiency[];
     interests: string[];
     careerGoal: string;
     targetIndustry: string;
@@ -76,6 +78,7 @@ const Profile = () => {
             graduationYear: data.graduation_year,
             gpa: data.gpa || undefined,
             skills: data.skills,
+            skillsWithProficiency: (data.skills_with_proficiency as SkillWithProficiency[] || []),
             interests: data.interests,
             careerGoal: data.career_goal,
             targetIndustry: data.target_industry,
@@ -113,6 +116,7 @@ const Profile = () => {
         graduationYear: userProfile.graduationYear,
         gpa: userProfile.gpa || "",
         skills: [...userProfile.skills],
+        skillsWithProficiency: [...userProfile.skillsWithProficiency],
         interests: [...userProfile.interests],
         careerGoal: userProfile.careerGoal,
         targetIndustry: userProfile.targetIndustry,
@@ -141,7 +145,8 @@ const Profile = () => {
           degree: editData.degree,
           graduation_year: editData.graduationYear,
           gpa: editData.gpa || null,
-          skills: editData.skills,
+          skills: editData.skillsWithProficiency.map((s: SkillWithProficiency) => s.name),
+          skills_with_proficiency: editData.skillsWithProficiency,
           interests: editData.interests,
           career_goal: editData.careerGoal,
           target_industry: editData.targetIndustry,
@@ -210,6 +215,7 @@ const Profile = () => {
         graduationYear: data.graduation_year,
         gpa: data.gpa || undefined,
         skills: data.skills,
+        skillsWithProficiency: (data.skills_with_proficiency as SkillWithProficiency[] || []),
         interests: data.interests,
         careerGoal: data.career_goal,
         targetIndustry: data.target_industry,
@@ -349,11 +355,32 @@ const Profile = () => {
             </CardHeader>
             <CardContent>
               <div className="flex flex-wrap gap-2">
-                {userProfile.skills.map((skill) => (
-                  <Badge key={skill} variant="secondary" className="text-sm py-1 px-3">
-                    {skill}
-                  </Badge>
-                ))}
+                {userProfile.skillsWithProficiency.length > 0 ? (
+                  userProfile.skillsWithProficiency.map((skill) => (
+                    <Badge
+                      key={skill.name}
+                      variant="outline"
+                      className={`text-sm py-1.5 px-3 ${
+                        skill.proficiency === "advanced"
+                          ? "bg-emerald-500/20 text-emerald-700 border-emerald-500/30"
+                          : skill.proficiency === "intermediate"
+                          ? "bg-blue-500/20 text-blue-700 border-blue-500/30"
+                          : "bg-amber-500/20 text-amber-700 border-amber-500/30"
+                      }`}
+                    >
+                      {skill.name}
+                      <span className="ml-1 text-xs opacity-75">
+                        • {skill.proficiency.charAt(0).toUpperCase() + skill.proficiency.slice(1)}
+                      </span>
+                    </Badge>
+                  ))
+                ) : (
+                  userProfile.skills.map((skill) => (
+                    <Badge key={skill} variant="secondary" className="text-sm py-1 px-3">
+                      {skill}
+                    </Badge>
+                  ))
+                )}
               </div>
             </CardContent>
           </Card>
@@ -494,51 +521,11 @@ const Profile = () => {
                   <Target className="h-5 w-5 text-primary" />
                   Skills
                 </h3>
-                <div className="flex flex-wrap gap-2 mb-2">
-                  {editData.skills.map((skill: string, index: number) => (
-                    <Badge key={index} variant="secondary" className="text-sm py-1 px-3">
-                      {skill}
-                      <button
-                        onClick={() => setEditData({
-                          ...editData,
-                          skills: editData.skills.filter((_: any, i: number) => i !== index)
-                        })}
-                        className="ml-2"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </Badge>
-                  ))}
-                </div>
-                <div className="flex gap-2">
-                  <Input
-                    placeholder="Add a skill"
-                    value={editData.newSkill}
-                    onChange={(e) => setEditData({ ...editData, newSkill: e.target.value })}
-                    onKeyPress={(e) => {
-                      if (e.key === "Enter" && editData.newSkill.trim()) {
-                        setEditData({
-                          ...editData,
-                          skills: [...editData.skills, editData.newSkill.trim()],
-                          newSkill: ""
-                        });
-                      }
-                    }}
-                  />
-                  <Button
-                    onClick={() => {
-                      if (editData.newSkill.trim()) {
-                        setEditData({
-                          ...editData,
-                          skills: [...editData.skills, editData.newSkill.trim()],
-                          newSkill: ""
-                        });
-                      }
-                    }}
-                  >
-                    Add
-                  </Button>
-                </div>
+                <SkillInput
+                  skills={editData.skillsWithProficiency}
+                  onSkillsChange={(newSkills) => setEditData({ ...editData, skillsWithProficiency: newSkills })}
+                  minSkills={3}
+                />
               </div>
 
               {/* Interests */}
