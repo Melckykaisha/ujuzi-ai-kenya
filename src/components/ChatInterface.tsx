@@ -2,7 +2,7 @@ import { useState, useEffect, useImperativeHandle, forwardRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Send, Sparkles, TrendingUp, BookOpen, Maximize2, Minimize2 } from "lucide-react";
+import { Send, Sparkles, TrendingUp, BookOpen, Maximize2, Minimize2, RotateCcw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/components/ui/use-toast";
 import { useChat } from "@/contexts/ChatContext";
@@ -324,21 +324,33 @@ const ChatInterface = forwardRef<ChatInterfaceRef, ChatInterfaceProps>(({ isFull
           <h2 className="text-lg font-semibold">Career Conversation</h2>
           <p className="text-sm text-muted-foreground">Your AI-powered career guide</p>
         </div>
-        {onToggleFocus && (
+        <div className="flex items-center gap-1">
           <Button
             variant="ghost"
             size="icon"
-            onClick={onToggleFocus}
-            className="ml-2 hover:bg-muted"
-            title={isFullFocus ? "Exit full focus" : "Full focus mode"}
+            onClick={() => clearMessages()}
+            className="hover:bg-muted"
+            title="Reset conversation"
+            disabled={isTyping}
           >
-            {isFullFocus ? (
-              <Minimize2 className="h-5 w-5" />
-            ) : (
-              <Maximize2 className="h-5 w-5" />
-            )}
+            <RotateCcw className="h-4 w-4" />
           </Button>
-        )}
+          {onToggleFocus && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onToggleFocus}
+              className="hover:bg-muted"
+              title={isFullFocus ? "Exit full focus" : "Full focus mode"}
+            >
+              {isFullFocus ? (
+                <Minimize2 className="h-5 w-5" />
+              ) : (
+                <Maximize2 className="h-5 w-5" />
+              )}
+            </Button>
+          )}
+        </div>
       </div>
 
       <ScrollArea className="flex-1 p-4">
