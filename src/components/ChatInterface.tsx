@@ -19,24 +19,30 @@ interface ChatInterfaceProps {
 
 const ChatInterface = forwardRef<ChatInterfaceRef, ChatInterfaceProps>(({ isFullFocus = false, onToggleFocus }, ref) => {
   const { toast } = useToast();
-  const { messages, setMessages, addMessage, updateMessage, isInitialized, setIsInitialized } = useChat();
+  const { messages, setMessages, addMessage, updateMessage, isInitialized, setIsInitialized, initializedForUser, setInitializedForUser, clearMessages } = useChat();
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
 
   useEffect(() => {
-    // Only initialize once
-    if (isInitialized) return;
-
     const fetchUserAndProfile = async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      setUserId(user?.id || null);
+      const currentUserId = user?.id || null;
+      setUserId(currentUserId);
+
+      // If already initialized for the same user, skip
+      if (isInitialized && initializedForUser === currentUserId) return;
+
+      // If initialized for a different user, clear everything first
+      if (isInitialized && initializedForUser !== currentUserId) {
+        clearMessages();
+      }
       
-      if (user?.id) {
+      if (currentUserId) {
         const { data: profile } = await supabase
           .from('profiles')
           .select('*')
-          .eq('user_id', user.id)
+          .eq('user_id', currentUserId)
           .single();
 
         if (profile) {
@@ -92,9 +98,21 @@ const ChatInterface = forwardRef<ChatInterfaceRef, ChatInterfaceProps>(({ isFull
         }]);
       }
       setIsInitialized(true);
+      setInitializedForUser(currentUserId);
     };
     fetchUserAndProfile();
-  }, [isInitialized, setMessages, setIsInitialized]);
+  }, [isInitialized, initializedForUser, setMessages, setIsInitialized, setInitializedForUser, clearMessages]);
+
+  // Listen for auth state changes to reset chat on user switch
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      const newUserId = session?.user?.id || null;
+      if (newUserId !== initializedForUser) {
+        clearMessages();
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [initializedForUser, clearMessages]);
 
   const quickActions = [
     { icon: Sparkles, label: "Show career matches", action: "career_match" },

@@ -15,6 +15,8 @@ interface ChatContextType {
   clearMessages: () => void;
   isInitialized: boolean;
   setIsInitialized: (value: boolean) => void;
+  initializedForUser: string | null;
+  setInitializedForUser: (userId: string | null) => void;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -22,6 +24,7 @@ const ChatContext = createContext<ChatContextType | undefined>(undefined);
 export const ChatProvider = ({ children }: { children: ReactNode }) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isInitialized, setIsInitialized] = useState(false);
+  const [initializedForUser, setInitializedForUser] = useState<string | null>(null);
 
   const addMessage = useCallback((message: Message) => {
     setMessages((prev) => [...prev, message]);
@@ -36,6 +39,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
   const clearMessages = useCallback(() => {
     setMessages([]);
     setIsInitialized(false);
+    setInitializedForUser(null);
   }, []);
 
   return (
@@ -48,6 +52,8 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
         clearMessages,
         isInitialized,
         setIsInitialized,
+        initializedForUser,
+        setInitializedForUser,
       }}
     >
       {children}
