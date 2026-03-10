@@ -209,10 +209,11 @@ const Learning = () => {
           interests: (profileRes.data?.interests as string[]) || [],
         });
 
-        // Build user skill map
+        // Build user skill map with normalized keys
         const userSkillMap: Record<string, number> = {};
         skillsData.forEach(s => {
-          userSkillMap[s.skill] = (PROFICIENCY_SCORES[s.proficiency] || 40) / 100;
+          const canonical = normalizeSkill(s.skill);
+          userSkillMap[canonical] = (PROFICIENCY_SCORES[s.proficiency] || 40) / 100;
         });
 
         // Get required skills from matched careers
