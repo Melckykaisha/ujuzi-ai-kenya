@@ -247,46 +247,62 @@ const Learning = () => {
           Object.keys(MARKET_DEMAND_DATA).forEach(s => requiredSkills.add(s));
         }
 
-        // Compute gaps
+        // Compute gaps for ALL market skills (including met ones)
         const gaps: SkillGap[] = [];
+        let totalMarketSkills = 0;
+        let matchedCount = 0;
+        let totalGapPercent = 0;
+
         requiredSkills.forEach(skill => {
           const market = MARKET_DEMAND_DATA[skill];
           if (!market) return;
+          totalMarketSkills++;
 
           const userProf = userSkillMap[skill];
           const threshold = market.threshold / 100;
 
           if (userProf === undefined) {
             // Missing skill
+            totalGapPercent += threshold * 100;
             gaps.push({
-              skill,
-              frequency: market.frequency,
-              demandLevel: market.demandLevel,
-              threshold: market.threshold,
-              userProficiency: 0,
-              gapSize: threshold,
-              estimatedWeeks: getEstimatedWeeks(threshold),
-              isMissing: true,
+              skill, frequency: market.frequency, demandLevel: market.demandLevel,
+              threshold: market.threshold, userProficiency: 0, gapSize: threshold,
+              estimatedWeeks: getEstimatedWeeks(threshold), isMissing: true, isMet: false,
             });
           } else if (userProf < threshold) {
-            // Weak skill
+            // Weak skill — partially matched
+            matchedCount++;
             const gap = threshold - userProf;
+            totalGapPercent += gap * 100;
             gaps.push({
-              skill,
-              frequency: market.frequency,
-              demandLevel: market.demandLevel,
-              threshold: market.threshold,
-              userProficiency: Math.round(userProf * 100),
-              gapSize: gap,
-              estimatedWeeks: getEstimatedWeeks(gap),
-              isMissing: false,
+              skill, frequency: market.frequency, demandLevel: market.demandLevel,
+              threshold: market.threshold, userProficiency: Math.round(userProf * 100),
+              gapSize: gap, estimatedWeeks: getEstimatedWeeks(gap), isMissing: false, isMet: false,
+            });
+          } else {
+            // Skill meets or exceeds threshold
+            matchedCount++;
+            gaps.push({
+              skill, frequency: market.frequency, demandLevel: market.demandLevel,
+              threshold: market.threshold, userProficiency: Math.round(userProf * 100),
+              gapSize: 0, estimatedWeeks: 0, isMissing: false, isMet: true,
             });
           }
-          // Sufficient skills are excluded
         });
 
-        // Sort by frequency desc, then gap size desc
-        gaps.sort((a, b) => b.frequency - a.frequency || b.gapSize - a.gapSize);
+        // Compute alignment score
+        const coverage = totalMarketSkills > 0 ? (matchedCount / totalMarketSkills) * 100 : 0;
+        const averageGap = totalMarketSkills > 0 ? totalGapPercent / totalMarketSkills : 100;
+        let level: AlignmentLevel = "low";
+        if (coverage >= 70 && averageGap <= 20) level = "strong";
+        else if (coverage >= 30) level = "moderate";
+        setAlignment({ level, coverage: Math.round(coverage), averageGap: Math.round(averageGap) });
+
+        // Sort: gaps first (by frequency desc, gap desc), then met skills last
+        gaps.sort((a, b) => {
+          if (a.isMet !== b.isMet) return a.isMet ? 1 : -1;
+          return b.frequency - a.frequency || b.gapSize - a.gapSize;
+        });
         setSkillGaps(gaps);
       } catch (err) {
         console.error("Error fetching learning data:", err);
