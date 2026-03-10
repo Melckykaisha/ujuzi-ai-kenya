@@ -54,6 +54,90 @@ const PROFICIENCY_SCORES: Record<string, number> = {
   "Advanced": 85,
 };
 
+// Skill alias map for normalization — keys are lowercase aliases, values are canonical names
+const SKILL_ALIASES: Record<string, string> = {
+  "python": "Python",
+  "python programming": "Python",
+  "py": "Python",
+  "python3": "Python",
+  "javascript": "JavaScript",
+  "js": "JavaScript",
+  "es6": "JavaScript",
+  "ecmascript": "JavaScript",
+  "typescript": "TypeScript",
+  "ts": "TypeScript",
+  "react": "React",
+  "reactjs": "React",
+  "react.js": "React",
+  "node.js": "Node.js",
+  "nodejs": "Node.js",
+  "node": "Node.js",
+  "sql": "SQL",
+  "mysql": "SQL",
+  "postgresql": "SQL",
+  "postgres": "SQL",
+  "java": "Java",
+  "data analysis": "Data Analysis",
+  "data analytics": "Data Analysis",
+  "excel": "Excel",
+  "microsoft excel": "Excel",
+  "ms excel": "Excel",
+  "power bi": "Power BI",
+  "powerbi": "Power BI",
+  "project management": "Project Management",
+  "communication": "Communication",
+  "communication skills": "Communication",
+  "leadership": "Leadership",
+  "marketing": "Marketing",
+  "digital marketing": "Digital Marketing",
+  "seo": "SEO",
+  "search engine optimization": "SEO",
+  "accounting": "Accounting",
+  "financial analysis": "Financial Analysis",
+  "ui/ux design": "UI/UX Design",
+  "ui/ux": "UI/UX Design",
+  "ux design": "UI/UX Design",
+  "ui design": "UI/UX Design",
+  "graphic design": "Graphic Design",
+  "figma": "Figma",
+  "adobe photoshop": "Adobe Photoshop",
+  "photoshop": "Adobe Photoshop",
+  "supply chain": "Supply Chain",
+  "supply chain management": "Supply Chain",
+  "customer service": "Customer Service",
+  "sales": "Sales",
+  "hr management": "HR Management",
+  "human resources": "HR Management",
+  "human resource management": "HR Management",
+  "machine learning": "Machine Learning",
+  "ml": "Machine Learning",
+  "cloud computing": "Cloud Computing",
+  "cloud": "Cloud Computing",
+  "aws": "Cloud Computing",
+  "azure": "Cloud Computing",
+  "cybersecurity": "Cybersecurity",
+  "cyber security": "Cybersecurity",
+  "information security": "Cybersecurity",
+  "c++": "C++",
+  "cpp": "C++",
+  "php": "PHP",
+  "r": "R",
+  "r programming": "R",
+  "tableau": "Tableau",
+  "content writing": "Content Writing",
+  "copywriting": "Content Writing",
+  "public relations": "Public Relations",
+  "pr": "Public Relations",
+  "networking": "Networking",
+  "computer networking": "Networking",
+};
+
+/** Resolve a user-entered skill name to its canonical market-demand name */
+const normalizeSkill = (skill: string): string => {
+  const lower = skill.trim().toLowerCase();
+  return SKILL_ALIASES[lower] || skill.trim();
+};
+
 interface SkillGap {
   skill: string;
   frequency: number;
@@ -125,10 +209,11 @@ const Learning = () => {
           interests: (profileRes.data?.interests as string[]) || [],
         });
 
-        // Build user skill map
+        // Build user skill map with normalized keys
         const userSkillMap: Record<string, number> = {};
         skillsData.forEach(s => {
-          userSkillMap[s.skill] = (PROFICIENCY_SCORES[s.proficiency] || 40) / 100;
+          const canonical = normalizeSkill(s.skill);
+          userSkillMap[canonical] = (PROFICIENCY_SCORES[s.proficiency] || 40) / 100;
         });
 
         // Get required skills from matched careers
