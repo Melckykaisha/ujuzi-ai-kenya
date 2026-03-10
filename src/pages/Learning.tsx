@@ -147,6 +147,15 @@ interface SkillGap {
   gapSize: number;
   estimatedWeeks: number;
   isMissing: boolean;
+  isMet: boolean;
+}
+
+type AlignmentLevel = "strong" | "moderate" | "low";
+
+interface AlignmentScore {
+  level: AlignmentLevel;
+  coverage: number; // 0-100
+  averageGap: number; // 0-100
 }
 
 const RESOURCE_SUGGESTIONS: Record<string, { platforms: string[]; practice: string[]; certifications: string[]; projectIdeas: string[] }> = {
