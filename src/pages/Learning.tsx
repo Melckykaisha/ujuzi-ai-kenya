@@ -147,6 +147,15 @@ interface SkillGap {
   gapSize: number;
   estimatedWeeks: number;
   isMissing: boolean;
+  isMet: boolean;
+}
+
+type AlignmentLevel = "strong" | "moderate" | "low";
+
+interface AlignmentScore {
+  level: AlignmentLevel;
+  coverage: number; // 0-100
+  averageGap: number; // 0-100
 }
 
 const RESOURCE_SUGGESTIONS: Record<string, { platforms: string[]; practice: string[]; certifications: string[]; projectIdeas: string[] }> = {
@@ -182,6 +191,7 @@ const Learning = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [matchedCareers, setMatchedCareers] = useState<Array<{ title: string; match: number; skills?: string[] }>>([]);
   const [userProfile, setUserProfile] = useState<{ degree?: string; skills?: string[]; interests?: string[] } | null>(null);
+  const [alignment, setAlignment] = useState<AlignmentScore>({ level: "low", coverage: 0, averageGap: 100 });
 
   useEffect(() => {
     const fetchData = async () => {
@@ -237,46 +247,62 @@ const Learning = () => {
           Object.keys(MARKET_DEMAND_DATA).forEach(s => requiredSkills.add(s));
         }
 
-        // Compute gaps
+        // Compute gaps for ALL market skills (including met ones)
         const gaps: SkillGap[] = [];
+        let totalMarketSkills = 0;
+        let matchedCount = 0;
+        let totalGapPercent = 0;
+
         requiredSkills.forEach(skill => {
           const market = MARKET_DEMAND_DATA[skill];
           if (!market) return;
+          totalMarketSkills++;
 
           const userProf = userSkillMap[skill];
           const threshold = market.threshold / 100;
 
           if (userProf === undefined) {
             // Missing skill
+            totalGapPercent += threshold * 100;
             gaps.push({
-              skill,
-              frequency: market.frequency,
-              demandLevel: market.demandLevel,
-              threshold: market.threshold,
-              userProficiency: 0,
-              gapSize: threshold,
-              estimatedWeeks: getEstimatedWeeks(threshold),
-              isMissing: true,
+              skill, frequency: market.frequency, demandLevel: market.demandLevel,
+              threshold: market.threshold, userProficiency: 0, gapSize: threshold,
+              estimatedWeeks: getEstimatedWeeks(threshold), isMissing: true, isMet: false,
             });
           } else if (userProf < threshold) {
-            // Weak skill
+            // Weak skill — partially matched
+            matchedCount++;
             const gap = threshold - userProf;
+            totalGapPercent += gap * 100;
             gaps.push({
-              skill,
-              frequency: market.frequency,
-              demandLevel: market.demandLevel,
-              threshold: market.threshold,
-              userProficiency: Math.round(userProf * 100),
-              gapSize: gap,
-              estimatedWeeks: getEstimatedWeeks(gap),
-              isMissing: false,
+              skill, frequency: market.frequency, demandLevel: market.demandLevel,
+              threshold: market.threshold, userProficiency: Math.round(userProf * 100),
+              gapSize: gap, estimatedWeeks: getEstimatedWeeks(gap), isMissing: false, isMet: false,
+            });
+          } else {
+            // Skill meets or exceeds threshold
+            matchedCount++;
+            gaps.push({
+              skill, frequency: market.frequency, demandLevel: market.demandLevel,
+              threshold: market.threshold, userProficiency: Math.round(userProf * 100),
+              gapSize: 0, estimatedWeeks: 0, isMissing: false, isMet: true,
             });
           }
-          // Sufficient skills are excluded
         });
 
-        // Sort by frequency desc, then gap size desc
-        gaps.sort((a, b) => b.frequency - a.frequency || b.gapSize - a.gapSize);
+        // Compute alignment score
+        const coverage = totalMarketSkills > 0 ? (matchedCount / totalMarketSkills) * 100 : 0;
+        const averageGap = totalMarketSkills > 0 ? totalGapPercent / totalMarketSkills : 100;
+        let level: AlignmentLevel = "low";
+        if (coverage >= 70 && averageGap <= 20) level = "strong";
+        else if (coverage >= 30) level = "moderate";
+        setAlignment({ level, coverage: Math.round(coverage), averageGap: Math.round(averageGap) });
+
+        // Sort: gaps first (by frequency desc, gap desc), then met skills last
+        gaps.sort((a, b) => {
+          if (a.isMet !== b.isMet) return a.isMet ? 1 : -1;
+          return b.frequency - a.frequency || b.gapSize - a.gapSize;
+        });
         setSkillGaps(gaps);
       } catch (err) {
         console.error("Error fetching learning data:", err);
@@ -316,21 +342,48 @@ const Learning = () => {
                 </p>
               </CardContent>
             </Card>
-          ) : skillGaps.length === 0 ? (
-            <Card className="border-primary/30 bg-primary/5">
-              <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-                <CheckCircle2 className="h-12 w-12 text-primary mb-4" />
-                <h2 className="text-xl font-semibold mb-2">Strong Market Alignment</h2>
-                <p className="text-muted-foreground max-w-md">
-                  You are currently well aligned with market demand. Consider advanced specialization or portfolio projects.
-                </p>
-              </CardContent>
-            </Card>
           ) : (
             <div className="space-y-4">
+              {/* Alignment Summary Banner */}
+              <Card className={
+                alignment.level === "strong" ? "border-primary/30 bg-primary/5" :
+                alignment.level === "moderate" ? "border-accent/30 bg-accent/5" :
+                "border-destructive/30 bg-destructive/5"
+              }>
+                <CardContent className="flex items-start gap-4 py-5">
+                  {alignment.level === "strong" ? (
+                    <CheckCircle2 className="h-8 w-8 text-primary shrink-0 mt-0.5" />
+                  ) : alignment.level === "moderate" ? (
+                    <TrendingUp className="h-8 w-8 text-accent-foreground shrink-0 mt-0.5" />
+                  ) : (
+                    <AlertCircle className="h-8 w-8 text-destructive shrink-0 mt-0.5" />
+                  )}
+                  <div>
+                    <h2 className="text-lg font-semibold mb-1">
+                      {alignment.level === "strong" ? "Strong Market Alignment" :
+                       alignment.level === "moderate" ? "Moderate Market Alignment" :
+                       "Low Market Alignment"}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {alignment.level === "strong"
+                        ? "You are well aligned with current labor market demand. Consider advanced specialization or portfolio projects."
+                        : alignment.level === "moderate"
+                        ? "You have some relevant skills, but several important gaps remain compared to industry expectations."
+                        : "Your profile currently shows limited alignment with market demand. Developing the recommended skills will improve your competitiveness."}
+                    </p>
+                    <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
+                      <span>Skill coverage: <span className="font-semibold text-foreground">{alignment.coverage}%</span></span>
+                      <span>Avg. gap: <span className="font-semibold text-foreground">{alignment.averageGap}%</span></span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
               <p className="text-sm text-muted-foreground flex items-center gap-2">
                 <BarChart3 className="h-4 w-4" />
-                {skillGaps.length} skill gap{skillGaps.length !== 1 ? "s" : ""} identified — prioritized by market frequency and gap size.
+                {skillGaps.filter(g => !g.isMet).length} skill gap{skillGaps.filter(g => !g.isMet).length !== 1 ? "s" : ""} identified
+                {skillGaps.filter(g => g.isMet).length > 0 && ` · ${skillGaps.filter(g => g.isMet).length} skill${skillGaps.filter(g => g.isMet).length !== 1 ? "s" : ""} on target`}
+                 — prioritized by market frequency and gap size.
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -359,7 +412,9 @@ const Learning = () => {
                         <div className="space-y-2">
                           <div className="flex justify-between text-sm">
                             <span className="text-muted-foreground">
-                              {gap.isMissing ? "Missing from profile" : `Your proficiency: ${gap.userProficiency}%`}
+                              {gap.isMet ? (
+                                <span className="text-primary font-medium">✓ On target: {gap.userProficiency}%</span>
+                              ) : gap.isMissing ? "Missing from profile" : `Your proficiency: ${gap.userProficiency}%`}
                             </span>
                             <span className="text-muted-foreground">Target: {gap.threshold}%</span>
                           </div>
@@ -370,13 +425,15 @@ const Learning = () => {
                               style={{ left: `${gap.threshold}%` }}
                             />
                           </div>
-                          <div className="flex justify-between text-xs text-muted-foreground">
-                            <span>Gap: {Math.round(gap.gapSize * 100)}%</span>
-                            <div className="flex items-center gap-1">
-                              <Clock className="h-3 w-3" />
-                              <span>~{gap.estimatedWeeks} weeks to close</span>
+                          {!gap.isMet && (
+                            <div className="flex justify-between text-xs text-muted-foreground">
+                              <span>Gap: {Math.round(gap.gapSize * 100)}%</span>
+                              <div className="flex items-center gap-1">
+                                <Clock className="h-3 w-3" />
+                                <span>~{gap.estimatedWeeks} weeks to close</span>
+                              </div>
                             </div>
-                          </div>
+                          )}
                         </div>
 
                         {/* Resource Categories */}
