@@ -344,6 +344,65 @@ const Learning = () => {
             </Card>
           ) : (
             <div className="space-y-4">
+              {/* Skill Gap Summary Section */}
+              {(() => {
+                const totalEvaluated = skillGaps.length;
+                const missing = skillGaps.filter(g => g.isMissing).length;
+                const belowTarget = skillGaps.filter(g => !g.isMissing && !g.isMet).length;
+                const onTarget = skillGaps.filter(g => g.isMet).length;
+                const avgGapRaw = totalEvaluated > 0
+                  ? skillGaps.reduce((sum, g) => sum + g.gapSize * 100, 0) / totalEvaluated
+                  : 0;
+                const alignmentScore = Math.round(Math.max(0, 100 - avgGapRaw - (missing / Math.max(totalEvaluated, 1)) * 50));
+
+                return (
+                  <Card>
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-lg flex items-center gap-2">
+                        <BarChart3 className="h-5 w-5 text-primary" />
+                        Skill Gap Summary
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                        <div className="bg-muted/50 rounded-lg p-3 text-center">
+                          <p className="text-xs text-muted-foreground">Market Skills</p>
+                          <p className="text-xl font-bold">{totalEvaluated}</p>
+                        </div>
+                        <div className="bg-destructive/5 rounded-lg p-3 text-center">
+                          <p className="text-xs text-muted-foreground">Missing</p>
+                          <p className="text-xl font-bold text-destructive">{missing}</p>
+                        </div>
+                        <div className="bg-accent/10 rounded-lg p-3 text-center">
+                          <p className="text-xs text-muted-foreground">Below Target</p>
+                          <p className="text-xl font-bold text-accent-foreground">{belowTarget}</p>
+                        </div>
+                        <div className="bg-primary/5 rounded-lg p-3 text-center">
+                          <p className="text-xs text-muted-foreground">On Target</p>
+                          <p className="text-xl font-bold text-primary">{onTarget}</p>
+                        </div>
+                        <div className="bg-muted/50 rounded-lg p-3 text-center">
+                          <p className="text-xs text-muted-foreground">Avg. Gap</p>
+                          <p className="text-xl font-bold">{Math.round(avgGapRaw)}%</p>
+                        </div>
+                        <div className={`rounded-lg p-3 text-center ${
+                          alignment.level === "strong" ? "bg-primary/10" :
+                          alignment.level === "moderate" ? "bg-accent/10" :
+                          "bg-destructive/10"
+                        }`}>
+                          <p className="text-xs text-muted-foreground">Alignment</p>
+                          <p className={`text-xl font-bold ${
+                            alignment.level === "strong" ? "text-primary" :
+                            alignment.level === "moderate" ? "text-accent-foreground" :
+                            "text-destructive"
+                          }`}>{alignmentScore}%</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })()}
+
               {/* Alignment Summary Banner */}
               <Card className={
                 alignment.level === "strong" ? "border-primary/30 bg-primary/5" :
@@ -366,10 +425,10 @@ const Learning = () => {
                     </h2>
                     <p className="text-sm text-muted-foreground">
                       {alignment.level === "strong"
-                        ? "You are well aligned with current labor market demand. Consider advanced specialization or portfolio projects."
+                        ? "You are well aligned with current labor market demand. The cards below highlight advanced specialization opportunities and skills to maintain."
                         : alignment.level === "moderate"
-                        ? "You have some relevant skills, but several important gaps remain compared to industry expectations."
-                        : "Your profile currently shows limited alignment with market demand. Developing the recommended skills will improve your competitiveness."}
+                        ? "You have some relevant skills, but several important gaps remain compared to industry expectations. Review the skill cards below for targeted development."
+                        : "Your profile currently shows limited alignment with market demand. Developing the recommended skills below will improve your competitiveness."}
                     </p>
                     <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
                       <span>Skill coverage: <span className="font-semibold text-foreground">{alignment.coverage}%</span></span>
