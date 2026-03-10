@@ -39,6 +39,44 @@ const demandColor = (level: "High" | "Medium" | "Low") => {
   }
 };
 
+/** Parse SSE text format returned by the AI gateway */
+const parseSSEText = (text: string): string | null => {
+  let content = "";
+  const lines = text.split("\n");
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("data: ")) continue;
+    const chunk = trimmed.slice(6);
+    if (chunk === "[DONE]") continue;
+    try {
+      const parsed = JSON.parse(chunk);
+      const delta = parsed.choices?.[0]?.delta?.content || parsed.choices?.[0]?.message?.content || "";
+      content += delta;
+    } catch {
+      // skip
+    }
+  }
+  return content || null;
+};
+
+/** Build a fallback explanation when the AI call fails */
+const buildFallbackExplanation = (
+  skillGap: SkillGap,
+  relevantCareers: MatchedCareer[]
+): string => {
+  const careerNames = relevantCareers.map(c => c.title).slice(0, 3);
+  const careerStr = careerNames.length > 0
+    ? `Developing this skill can improve eligibility for roles such as ${careerNames.join(", ")}.`
+    : "";
+
+  if (skillGap.isMissing) {
+    return `**${skillGap.skill}** appears in approximately **${skillGap.frequency}%** of technology job postings in Kenya. Your current profile does not list ${skillGap.skill} proficiency, while the recommended industry threshold is **${skillGap.threshold}%**. This creates a skill gap of **${skillGap.threshold}%**. Estimated time to close this gap is approximately **${skillGap.estimatedWeeks} weeks**. ${careerStr}`;
+  }
+
+  const gapPercent = Math.round(skillGap.gapSize * 100);
+  return `**${skillGap.skill}** appears in approximately **${skillGap.frequency}%** of technology job postings in Kenya. Your current proficiency is **${skillGap.userProficiency}%**, while the recommended industry threshold is **${skillGap.threshold}%**. This leaves a remaining gap of **${gapPercent}%**. Estimated time to close this gap is approximately **${skillGap.estimatedWeeks} weeks**. ${careerStr}`;
+};
+
 const SkillExplainModal = ({ open, onOpenChange, skillGap, matchedCareers, userProfile }: SkillExplainModalProps) => {
   const [explanation, setExplanation] = useState("");
   const [loading, setLoading] = useState(false);
