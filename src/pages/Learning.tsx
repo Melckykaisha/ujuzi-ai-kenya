@@ -412,7 +412,9 @@ const Learning = () => {
                         <div className="space-y-2">
                           <div className="flex justify-between text-sm">
                             <span className="text-muted-foreground">
-                              {gap.isMissing ? "Missing from profile" : `Your proficiency: ${gap.userProficiency}%`}
+                              {gap.isMet ? (
+                                <span className="text-primary font-medium">✓ On target: {gap.userProficiency}%</span>
+                              ) : gap.isMissing ? "Missing from profile" : `Your proficiency: ${gap.userProficiency}%`}
                             </span>
                             <span className="text-muted-foreground">Target: {gap.threshold}%</span>
                           </div>
@@ -423,11 +425,12 @@ const Learning = () => {
                               style={{ left: `${gap.threshold}%` }}
                             />
                           </div>
-                          <div className="flex justify-between text-xs text-muted-foreground">
-                            <span>Gap: {Math.round(gap.gapSize * 100)}%</span>
-                            <div className="flex items-center gap-1">
-                              <Clock className="h-3 w-3" />
-                              <span>~{gap.estimatedWeeks} weeks to close</span>
+                          {!gap.isMet && (
+                            <div className="flex justify-between text-xs text-muted-foreground">
+                              <span>Gap: {Math.round(gap.gapSize * 100)}%</span>
+                              <div className="flex items-center gap-1">
+                                <Clock className="h-3 w-3" />
+                                <span>~{gap.estimatedWeeks} weeks to close</span>
                             </div>
                           </div>
                         </div>
