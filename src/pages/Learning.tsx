@@ -342,21 +342,48 @@ const Learning = () => {
                 </p>
               </CardContent>
             </Card>
-          ) : skillGaps.length === 0 ? (
-            <Card className="border-primary/30 bg-primary/5">
-              <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-                <CheckCircle2 className="h-12 w-12 text-primary mb-4" />
-                <h2 className="text-xl font-semibold mb-2">Strong Market Alignment</h2>
-                <p className="text-muted-foreground max-w-md">
-                  You are currently well aligned with market demand. Consider advanced specialization or portfolio projects.
-                </p>
-              </CardContent>
-            </Card>
           ) : (
             <div className="space-y-4">
+              {/* Alignment Summary Banner */}
+              <Card className={
+                alignment.level === "strong" ? "border-primary/30 bg-primary/5" :
+                alignment.level === "moderate" ? "border-yellow-500/30 bg-yellow-500/5" :
+                "border-destructive/30 bg-destructive/5"
+              }>
+                <CardContent className="flex items-start gap-4 py-5">
+                  {alignment.level === "strong" ? (
+                    <CheckCircle2 className="h-8 w-8 text-primary shrink-0 mt-0.5" />
+                  ) : alignment.level === "moderate" ? (
+                    <TrendingUp className="h-8 w-8 text-yellow-600 shrink-0 mt-0.5" />
+                  ) : (
+                    <AlertCircle className="h-8 w-8 text-destructive shrink-0 mt-0.5" />
+                  )}
+                  <div>
+                    <h2 className="text-lg font-semibold mb-1">
+                      {alignment.level === "strong" ? "Strong Market Alignment" :
+                       alignment.level === "moderate" ? "Moderate Market Alignment" :
+                       "Low Market Alignment"}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {alignment.level === "strong"
+                        ? "You are well aligned with current labor market demand. Consider advanced specialization or portfolio projects."
+                        : alignment.level === "moderate"
+                        ? "You have some relevant skills, but several important gaps remain compared to industry expectations."
+                        : "Your profile currently shows limited alignment with market demand. Developing the recommended skills will improve your competitiveness."}
+                    </p>
+                    <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
+                      <span>Skill coverage: <span className="font-semibold text-foreground">{alignment.coverage}%</span></span>
+                      <span>Avg. gap: <span className="font-semibold text-foreground">{alignment.averageGap}%</span></span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
               <p className="text-sm text-muted-foreground flex items-center gap-2">
                 <BarChart3 className="h-4 w-4" />
-                {skillGaps.length} skill gap{skillGaps.length !== 1 ? "s" : ""} identified — prioritized by market frequency and gap size.
+                {skillGaps.filter(g => !g.isMet).length} skill gap{skillGaps.filter(g => !g.isMet).length !== 1 ? "s" : ""} identified
+                {skillGaps.filter(g => g.isMet).length > 0 && ` · ${skillGaps.filter(g => g.isMet).length} skill${skillGaps.filter(g => g.isMet).length !== 1 ? "s" : ""} on target`}
+                 — prioritized by market frequency and gap size.
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
