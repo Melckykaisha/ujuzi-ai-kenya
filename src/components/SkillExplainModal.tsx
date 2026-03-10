@@ -65,13 +65,15 @@ const SkillExplainModal = ({ open, onOpenChange, skillGap, matchedCareers, userP
           c.skills?.some(s => s.toLowerCase() === skillGap.skill.toLowerCase())
         );
 
+        const gapPercent = Math.round(skillGap.gapSize * 100);
+
         const response = await supabase.functions.invoke("skill-explain", {
           body: {
             skillGap: {
               skill: skillGap.skill,
               userProficiency: skillGap.userProficiency,
               threshold: skillGap.threshold,
-              gapSize: Math.round(skillGap.gapSize * 100),
+              gapSize: gapPercent,
               frequency: skillGap.frequency,
               demandLevel: skillGap.demandLevel,
               isMissing: skillGap.isMissing,
@@ -86,49 +88,53 @@ const SkillExplainModal = ({ open, onOpenChange, skillGap, matchedCareers, userP
           throw new Error(response.error.message || "Failed to generate explanation");
         }
 
-        // Handle streaming response
-        const reader = response.data instanceof ReadableStream
-          ? response.data.getReader()
-          : null;
+        const data = response.data;
 
-        if (!reader) {
-          // Non-streaming fallback
-          if (typeof response.data === "string") {
-            setExplanation(response.data);
-          } else if (response.data?.choices?.[0]?.message?.content) {
-            setExplanation(response.data.choices[0].message.content);
+        // supabase.functions.invoke may return a string (SSE text), an object, or a ReadableStream
+        if (typeof data === "string") {
+          // Parse SSE text: extract content from "data: {json}" lines
+          const parsed = parseSSEText(data);
+          if (parsed) {
+            setExplanation(parsed);
+          } else {
+            setExplanation(data);
           }
-          setLoading(false);
-          return;
-        }
+        } else if (data instanceof ReadableStream) {
+          // Stream handling
+          const reader = data.getReader();
+          const decoder = new TextDecoder();
+          let buffer = "";
 
-        const decoder = new TextDecoder();
-        let buffer = "";
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
 
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split("\n");
+            buffer = lines.pop() || "";
 
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split("\n");
-          buffer = lines.pop() || "";
+            for (const line of lines) {
+              const trimmed = line.trim();
+              if (!trimmed.startsWith("data: ")) continue;
+              const chunk = trimmed.slice(6);
+              if (chunk === "[DONE]") continue;
 
-          for (const line of lines) {
-            const trimmed = line.trim();
-            if (!trimmed.startsWith("data: ")) continue;
-            const data = trimmed.slice(6);
-            if (data === "[DONE]") continue;
-
-            try {
-              const parsed = JSON.parse(data);
-              const content = parsed.choices?.[0]?.delta?.content;
-              if (content) {
-                setExplanation(prev => prev + content);
+              try {
+                const parsed = JSON.parse(chunk);
+                const content = parsed.choices?.[0]?.delta?.content;
+                if (content) {
+                  setExplanation(prev => prev + content);
+                }
+              } catch {
+                // skip malformed chunks
               }
-            } catch {
-              // skip malformed chunks
             }
           }
+        } else if (data?.choices?.[0]?.message?.content) {
+          setExplanation(data.choices[0].message.content);
+        } else {
+          // Build a fallback explanation from the data we have
+          setExplanation(buildFallbackExplanation(skillGap, relevantCareers));
         }
       } catch (err: any) {
         if (err.name !== "AbortError") {
