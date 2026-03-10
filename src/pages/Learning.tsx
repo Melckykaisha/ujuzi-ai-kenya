@@ -347,14 +347,14 @@ const Learning = () => {
               {/* Alignment Summary Banner */}
               <Card className={
                 alignment.level === "strong" ? "border-primary/30 bg-primary/5" :
-                alignment.level === "moderate" ? "border-yellow-500/30 bg-yellow-500/5" :
+                alignment.level === "moderate" ? "border-accent/30 bg-accent/5" :
                 "border-destructive/30 bg-destructive/5"
               }>
                 <CardContent className="flex items-start gap-4 py-5">
                   {alignment.level === "strong" ? (
                     <CheckCircle2 className="h-8 w-8 text-primary shrink-0 mt-0.5" />
                   ) : alignment.level === "moderate" ? (
-                    <TrendingUp className="h-8 w-8 text-yellow-600 shrink-0 mt-0.5" />
+                    <TrendingUp className="h-8 w-8 text-accent-foreground shrink-0 mt-0.5" />
                   ) : (
                     <AlertCircle className="h-8 w-8 text-destructive shrink-0 mt-0.5" />
                   )}
