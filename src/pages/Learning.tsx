@@ -191,6 +191,7 @@ const Learning = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [matchedCareers, setMatchedCareers] = useState<Array<{ title: string; match: number; skills?: string[] }>>([]);
   const [userProfile, setUserProfile] = useState<{ degree?: string; skills?: string[]; interests?: string[] } | null>(null);
+  const [alignment, setAlignment] = useState<AlignmentScore>({ level: "low", coverage: 0, averageGap: 100 });
 
   useEffect(() => {
     const fetchData = async () => {
