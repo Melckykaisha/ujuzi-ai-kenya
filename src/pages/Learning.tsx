@@ -223,10 +223,13 @@ const Learning = () => {
         });
 
         // Build user skill map with normalized keys
-        const userSkillMap: Record<string, number> = {};
+        const userSkillMap: Record<string, { score: number; level: string }> = {};
         skillsData.forEach(s => {
           const canonical = normalizeSkill(s.skill);
-          userSkillMap[canonical] = (PROFICIENCY_SCORES[s.proficiency] || 40) / 100;
+          userSkillMap[canonical] = {
+            score: (PROFICIENCY_SCORES[s.proficiency] || 30) / 100,
+            level: s.proficiency || "Beginner",
+          };
         });
 
         // Get required skills from matched careers
