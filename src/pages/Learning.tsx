@@ -50,10 +50,12 @@ const MARKET_DEMAND_DATA: Record<string, { threshold: number; demandLevel: "High
 };
 
 const PROFICIENCY_SCORES: Record<string, number> = {
-  "Beginner": 40,
-  "Intermediate": 65,
+  "Beginner": 30,
+  "Intermediate": 60,
   "Advanced": 85,
 };
+
+const TARGET_PROFICIENCY = 85;
 
 // Skill alias map for normalization — keys are lowercase aliases, values are canonical names
 const SKILL_ALIASES: Record<string, string> = {
