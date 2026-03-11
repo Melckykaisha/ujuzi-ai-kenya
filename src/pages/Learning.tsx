@@ -259,9 +259,6 @@ const Learning = () => {
         // Always include ALL market skills for comprehensive analysis
         Object.keys(MARKET_DEMAND_DATA).forEach(s => requiredSkills.add(s));
 
-        // Also add career-specific skills that exist in market data
-        if (careersRes.data?.recommendations) {
-
         // Compute gaps for ALL market skills (including met ones)
         const gaps: SkillGap[] = [];
         let totalMarketSkills = 0;
