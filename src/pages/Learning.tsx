@@ -208,29 +208,39 @@ const Learning = () => {
           supabase.from("user_recommendations").select("recommendations").eq("user_id", user.id).maybeSingle(),
         ]);
 
-        const skillsData = profileRes.data?.skills_with_proficiency as Array<{ skill: string; proficiency: string }> | null;
+        const skillsData = profileRes.data?.skills_with_proficiency as Array<{ name?: string; skill?: string; proficiency: string; score?: number }> | null;
         if (!skillsData || skillsData.length === 0) {
-          setProfileIncomplete(true);
-          setLoading(false);
-          return;
+          // Even without user skills, still show all market skills as missing
+          setUserProfile({
+            degree: profileRes.data?.degree || undefined,
+            skills: [],
+            interests: (profileRes.data?.interests as string[]) || [],
+          });
+        } else {
+          // Store user profile for modal
+          setUserProfile({
+            degree: profileRes.data?.degree || undefined,
+            skills: (profileRes.data?.skills as string[]) || [],
+            interests: (profileRes.data?.interests as string[]) || [],
+          });
         }
-
-        // Store user profile for modal
-        setUserProfile({
-          degree: profileRes.data?.degree || undefined,
-          skills: (profileRes.data?.skills as string[]) || [],
-          interests: (profileRes.data?.interests as string[]) || [],
-        });
 
         // Build user skill map with normalized keys
         const userSkillMap: Record<string, { score: number; level: string }> = {};
-        skillsData.forEach(s => {
-          const canonical = normalizeSkill(s.skill);
-          userSkillMap[canonical] = {
-            score: (PROFICIENCY_SCORES[s.proficiency] || 30) / 100,
-            level: s.proficiency || "Beginner",
-          };
-        });
+        if (skillsData && skillsData.length > 0) {
+          skillsData.forEach(s => {
+            const skillName = s.name || s.skill || "";
+            if (!skillName) return;
+            const canonical = normalizeSkill(skillName);
+            // Handle case-insensitive proficiency lookup
+            const profKey = s.proficiency ? s.proficiency.charAt(0).toUpperCase() + s.proficiency.slice(1).toLowerCase() : "Beginner";
+            const score = s.score ? s.score / 100 : (PROFICIENCY_SCORES[profKey] || 30) / 100;
+            userSkillMap[canonical] = {
+              score,
+              level: profKey,
+            };
+          });
+        }
 
         // Get required skills from matched careers
         const requiredSkills = new Set<string>();
