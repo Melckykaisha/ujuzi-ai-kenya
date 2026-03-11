@@ -264,33 +264,33 @@ const Learning = () => {
           if (!market) return;
           totalMarketSkills++;
 
-          const userProf = userSkillMap[skill];
-          const threshold = market.threshold / 100;
+          const userEntry = userSkillMap[skill];
+          const target = TARGET_PROFICIENCY / 100;
 
-          if (userProf === undefined) {
+          if (userEntry === undefined) {
             // Missing skill
-            totalGapPercent += threshold * 100;
+            totalGapPercent += target * 100;
             gaps.push({
               skill, frequency: market.frequency, demandLevel: market.demandLevel,
-              threshold: market.threshold, userProficiency: 0, gapSize: threshold,
-              estimatedWeeks: getEstimatedWeeks(threshold), isMissing: true, isMet: false,
+              threshold: TARGET_PROFICIENCY, userProficiency: 0, gapSize: target,
+              estimatedWeeks: getEstimatedWeeks(target), isMissing: true, isMet: false,
             });
-          } else if (userProf < threshold) {
+          } else if (userEntry.score < target) {
             // Weak skill — partially matched
             matchedCount++;
-            const gap = threshold - userProf;
+            const gap = target - userEntry.score;
             totalGapPercent += gap * 100;
             gaps.push({
               skill, frequency: market.frequency, demandLevel: market.demandLevel,
-              threshold: market.threshold, userProficiency: Math.round(userProf * 100),
+              threshold: TARGET_PROFICIENCY, userProficiency: Math.round(userEntry.score * 100),
               gapSize: gap, estimatedWeeks: getEstimatedWeeks(gap), isMissing: false, isMet: false,
             });
           } else {
-            // Skill meets or exceeds threshold
+            // Skill meets or exceeds target
             matchedCount++;
             gaps.push({
               skill, frequency: market.frequency, demandLevel: market.demandLevel,
-              threshold: market.threshold, userProficiency: Math.round(userProf * 100),
+              threshold: TARGET_PROFICIENCY, userProficiency: Math.round(userEntry.score * 100),
               gapSize: 0, estimatedWeeks: 0, isMissing: false, isMet: true,
             });
           }
