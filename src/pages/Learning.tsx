@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,6 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { BookOpen, Clock, TrendingUp, AlertCircle, CheckCircle2, ExternalLink, Loader2, BarChart3, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import SkillExplainModal from "@/components/SkillExplainModal";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell, PieChart, Pie } from "recharts";
 
 // Same market demand constants used across the app
 const MARKET_DEMAND_DATA: Record<string, { threshold: number; demandLevel: "High" | "Medium" | "Low"; frequency: number }> = {
