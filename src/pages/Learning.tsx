@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,6 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { BookOpen, Clock, TrendingUp, AlertCircle, CheckCircle2, ExternalLink, Loader2, BarChart3, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import SkillExplainModal from "@/components/SkillExplainModal";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell, PieChart, Pie } from "recharts";
 
 // Same market demand constants used across the app
 const MARKET_DEMAND_DATA: Record<string, { threshold: number; demandLevel: "High" | "Medium" | "Low"; frequency: number }> = {
@@ -49,10 +50,12 @@ const MARKET_DEMAND_DATA: Record<string, { threshold: number; demandLevel: "High
 };
 
 const PROFICIENCY_SCORES: Record<string, number> = {
-  "Beginner": 40,
-  "Intermediate": 65,
+  "Beginner": 30,
+  "Intermediate": 60,
   "Advanced": 85,
 };
+
+const TARGET_PROFICIENCY = 85;
 
 // Skill alias map for normalization — keys are lowercase aliases, values are canonical names
 const SKILL_ALIASES: Record<string, string> = {
@@ -220,10 +223,13 @@ const Learning = () => {
         });
 
         // Build user skill map with normalized keys
-        const userSkillMap: Record<string, number> = {};
+        const userSkillMap: Record<string, { score: number; level: string }> = {};
         skillsData.forEach(s => {
           const canonical = normalizeSkill(s.skill);
-          userSkillMap[canonical] = (PROFICIENCY_SCORES[s.proficiency] || 40) / 100;
+          userSkillMap[canonical] = {
+            score: (PROFICIENCY_SCORES[s.proficiency] || 30) / 100,
+            level: s.proficiency || "Beginner",
+          };
         });
 
         // Get required skills from matched careers
@@ -258,33 +264,33 @@ const Learning = () => {
           if (!market) return;
           totalMarketSkills++;
 
-          const userProf = userSkillMap[skill];
-          const threshold = market.threshold / 100;
+          const userEntry = userSkillMap[skill];
+          const target = TARGET_PROFICIENCY / 100;
 
-          if (userProf === undefined) {
+          if (userEntry === undefined) {
             // Missing skill
-            totalGapPercent += threshold * 100;
+            totalGapPercent += target * 100;
             gaps.push({
               skill, frequency: market.frequency, demandLevel: market.demandLevel,
-              threshold: market.threshold, userProficiency: 0, gapSize: threshold,
-              estimatedWeeks: getEstimatedWeeks(threshold), isMissing: true, isMet: false,
+              threshold: TARGET_PROFICIENCY, userProficiency: 0, gapSize: target,
+              estimatedWeeks: getEstimatedWeeks(target), isMissing: true, isMet: false,
             });
-          } else if (userProf < threshold) {
+          } else if (userEntry.score < target) {
             // Weak skill — partially matched
             matchedCount++;
-            const gap = threshold - userProf;
+            const gap = target - userEntry.score;
             totalGapPercent += gap * 100;
             gaps.push({
               skill, frequency: market.frequency, demandLevel: market.demandLevel,
-              threshold: market.threshold, userProficiency: Math.round(userProf * 100),
+              threshold: TARGET_PROFICIENCY, userProficiency: Math.round(userEntry.score * 100),
               gapSize: gap, estimatedWeeks: getEstimatedWeeks(gap), isMissing: false, isMet: false,
             });
           } else {
-            // Skill meets or exceeds threshold
+            // Skill meets or exceeds target
             matchedCount++;
             gaps.push({
               skill, frequency: market.frequency, demandLevel: market.demandLevel,
-              threshold: market.threshold, userProficiency: Math.round(userProf * 100),
+              threshold: TARGET_PROFICIENCY, userProficiency: Math.round(userEntry.score * 100),
               gapSize: 0, estimatedWeeks: 0, isMissing: false, isMet: true,
             });
           }
@@ -437,6 +443,106 @@ const Learning = () => {
                   </div>
                 </CardContent>
               </Card>
+
+              {/* Analytics Charts */}
+              {(() => {
+                // Skill Gap Bar Chart data (top 10 by gap)
+                const gapChartData = skillGaps
+                  .filter(g => !g.isMet)
+                  .slice(0, 10)
+                  .map(g => ({
+                    skill: g.skill.length > 12 ? g.skill.slice(0, 11) + "…" : g.skill,
+                    "Your Level": g.userProficiency,
+                    "Target": g.threshold,
+                    gap: Math.round(g.gapSize * 100),
+                  }));
+
+                // Market demand vs user proficiency (top 8)
+                const comparisonData = skillGaps.slice(0, 8).map(g => ({
+                  skill: g.skill.length > 10 ? g.skill.slice(0, 9) + "…" : g.skill,
+                  "Market Demand": g.frequency,
+                  "Your Proficiency": g.userProficiency,
+                }));
+
+                // Distribution pie
+                const beginner = skillGaps.filter(g => g.userProficiency > 0 && g.userProficiency <= 30).length;
+                const intermediate = skillGaps.filter(g => g.userProficiency > 30 && g.userProficiency <= 60).length;
+                const advanced = skillGaps.filter(g => g.userProficiency > 60).length;
+                const missing = skillGaps.filter(g => g.isMissing).length;
+                const distData = [
+                  { name: "Missing", value: missing, fill: "hsl(var(--destructive))" },
+                  { name: "Beginner", value: beginner, fill: "hsl(var(--accent))" },
+                  { name: "Intermediate", value: intermediate, fill: "hsl(var(--primary))" },
+                  { name: "Advanced", value: advanced, fill: "hsl(var(--secondary))" },
+                ].filter(d => d.value > 0);
+
+                return (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    {/* Skill Gap Bar Chart */}
+                    {gapChartData.length > 0 && (
+                      <Card>
+                        <CardHeader className="pb-2">
+                          <CardTitle className="text-sm font-medium text-muted-foreground">Skill Gap Analysis</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <ResponsiveContainer width="100%" height={250}>
+                            <BarChart data={gapChartData} layout="vertical" margin={{ left: 10, right: 20 }}>
+                              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                              <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} />
+                              <YAxis type="category" dataKey="skill" width={90} tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} />
+                              <Tooltip contentStyle={{ background: "hsl(var(--background))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
+                              <Legend wrapperStyle={{ fontSize: 11 }} />
+                              <Bar dataKey="Your Level" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
+                              <Bar dataKey="Target" fill="hsl(var(--muted-foreground))" opacity={0.4} radius={[0, 4, 4, 0]} />
+                            </BarChart>
+                          </ResponsiveContainer>
+                        </CardContent>
+                      </Card>
+                    )}
+
+                    {/* Market Demand vs User Proficiency */}
+                    <Card>
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm font-medium text-muted-foreground">Market Demand vs Your Skills</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <ResponsiveContainer width="100%" height={250}>
+                          <BarChart data={comparisonData} margin={{ left: 10, right: 20 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                            <XAxis dataKey="skill" tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} />
+                            <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} />
+                            <Tooltip contentStyle={{ background: "hsl(var(--background))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
+                            <Legend wrapperStyle={{ fontSize: 11 }} />
+                            <Bar dataKey="Market Demand" fill="hsl(var(--destructive))" opacity={0.7} radius={[4, 4, 0, 0]} />
+                            <Bar dataKey="Your Proficiency" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </CardContent>
+                    </Card>
+
+                    {/* Skill Level Distribution */}
+                    {distData.length > 0 && (
+                      <Card>
+                        <CardHeader className="pb-2">
+                          <CardTitle className="text-sm font-medium text-muted-foreground">Skill Level Distribution</CardTitle>
+                        </CardHeader>
+                        <CardContent className="flex items-center justify-center">
+                          <ResponsiveContainer width="100%" height={220}>
+                            <PieChart>
+                              <Pie data={distData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label={({ name, value }) => `${name}: ${value}`}>
+                                {distData.map((entry, i) => (
+                                  <Cell key={i} fill={entry.fill} />
+                                ))}
+                              </Pie>
+                              <Tooltip contentStyle={{ background: "hsl(var(--background))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
+                            </PieChart>
+                          </ResponsiveContainer>
+                        </CardContent>
+                      </Card>
+                    )}
+                  </div>
+                );
+              })()}
 
               <p className="text-sm text-muted-foreground flex items-center gap-2">
                 <BarChart3 className="h-4 w-4" />
