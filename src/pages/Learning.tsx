@@ -256,12 +256,11 @@ const Learning = () => {
             });
           }
         }
-        setMatchedCareers(parsedCareers);
+        // Always include ALL market skills for comprehensive analysis
+        Object.keys(MARKET_DEMAND_DATA).forEach(s => requiredSkills.add(s));
 
-        // Also include all market skills if no career matches
-        if (requiredSkills.size === 0) {
-          Object.keys(MARKET_DEMAND_DATA).forEach(s => requiredSkills.add(s));
-        }
+        // Also add career-specific skills that exist in market data
+        if (careersRes.data?.recommendations) {
 
         // Compute gaps for ALL market skills (including met ones)
         const gaps: SkillGap[] = [];
