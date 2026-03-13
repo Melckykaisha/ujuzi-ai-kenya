@@ -271,11 +271,11 @@ const Landing = () => {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row">
       {/* Left Side - Conversion Panel */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-8 bg-background">
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-4 sm:p-8 bg-background">
         <div className="w-full max-w-md">
           {/* Logo */}
-          <div className="mb-8 text-center lg:text-left">
-            <Link to="/" className="inline-flex items-center gap-3 lg:mx-0 mx-[130px]">
+          <div className="mb-6 sm:mb-8 text-center lg:text-left">
+            <Link to="/" className="inline-flex items-center gap-3">
               <img src={ujuziLogo} alt="Ujuzi-AI" className="h-12 rounded-lg" />
               <span className="text-2xl font-bold gradient-text">Ujuzi-AI</span>
             </Link>

@@ -87,7 +87,7 @@ Please provide detailed, actionable advice tailored to my background.`;
 
             {/* Recommendations Dashboard */}
             {!isFullFocus && (
-              <div className="lg:col-span-3 h-[calc(100vh-280px)] overflow-y-auto pr-2 animate-fade-in">
+              <div className="lg:col-span-3 max-h-[60vh] sm:h-[calc(100vh-280px)] overflow-y-auto pr-2 animate-fade-in">
                 <RecommendationsDashboard onExploreCareer={handleExploreCareer} />
               </div>
             )}
