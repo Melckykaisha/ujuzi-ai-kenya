@@ -51,14 +51,14 @@ Please provide detailed, actionable advice tailored to my background.`;
     <div className="min-h-screen bg-background flex flex-col">
       <Header />
       
-      <main className="pt-24 pb-8 px-4 flex-grow">
+      <main className="pt-20 sm:pt-24 pb-8 px-3 sm:px-4 flex-grow">
         <div className="container mx-auto">
           {/* Welcome Section */}
-          <div className={`mb-8 text-center transition-all duration-300 ${isFullFocus ? 'hidden' : ''}`}>
-            <h1 className="text-4xl md:text-5xl font-bold mb-4">
+          <div className={`mb-6 sm:mb-8 text-center transition-all duration-300 ${isFullFocus ? 'hidden' : ''}`}>
+            <h1 className="text-2xl sm:text-4xl md:text-5xl font-bold mb-3 sm:mb-4">
               Your AI Career Companion for <span className="gradient-text">Kenya's Job Market</span>
             </h1>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            <p className="text-sm sm:text-lg text-muted-foreground max-w-2xl mx-auto">
               Get personalized career guidance, skill assessments, and learning recommendations tailored to Kenya's growing opportunities.
             </p>
           </div>
@@ -72,9 +72,9 @@ Please provide detailed, actionable advice tailored to my background.`;
             {/* Chat Interface */}
             <div 
               className={`transition-all duration-300 ${
-                isFullFocus 
-                  ? 'col-span-1 h-[calc(100vh-140px)]' 
-                  : 'lg:col-span-2 h-[calc(100vh-280px)]'
+              isFullFocus 
+                ? 'col-span-1 h-[calc(100vh-120px)] sm:h-[calc(100vh-140px)]' 
+                : 'lg:col-span-2 h-[60vh] sm:h-[calc(100vh-280px)]'
               }`} 
               data-chat-interface
             >
@@ -87,7 +87,7 @@ Please provide detailed, actionable advice tailored to my background.`;
 
             {/* Recommendations Dashboard */}
             {!isFullFocus && (
-              <div className="lg:col-span-3 h-[calc(100vh-280px)] overflow-y-auto pr-2 animate-fade-in">
+              <div className="lg:col-span-3 max-h-[60vh] sm:h-[calc(100vh-280px)] overflow-y-auto pr-2 animate-fade-in">
                 <RecommendationsDashboard onExploreCareer={handleExploreCareer} />
               </div>
             )}

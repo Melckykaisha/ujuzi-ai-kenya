@@ -12,9 +12,9 @@ const Footer = () => {
             © 2025 Ujuzi-AI | Career guidance for Kenyan graduates
           </div>
           
-          <div className="flex items-center gap-4">
-            <span className="text-sm text-muted-foreground">Trusted partners:</span>
-            <div className="flex items-center gap-4">
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
+            <span className="text-xs sm:text-sm text-muted-foreground">Trusted partners:</span>
+            <div className="flex items-center gap-3 sm:gap-4 flex-wrap justify-center">
               <img 
                 src="https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_92x30dp.png" 
                 alt="Google" 
