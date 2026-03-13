@@ -51,11 +51,11 @@ Please provide detailed, actionable advice tailored to my background.`;
     <div className="min-h-screen bg-background flex flex-col">
       <Header />
       
-      <main className="pt-24 pb-8 px-4 flex-grow">
+      <main className="pt-20 sm:pt-24 pb-8 px-3 sm:px-4 flex-grow">
         <div className="container mx-auto">
           {/* Welcome Section */}
-          <div className={`mb-8 text-center transition-all duration-300 ${isFullFocus ? 'hidden' : ''}`}>
-            <h1 className="text-4xl md:text-5xl font-bold mb-4">
+          <div className={`mb-6 sm:mb-8 text-center transition-all duration-300 ${isFullFocus ? 'hidden' : ''}`}>
+            <h1 className="text-2xl sm:text-4xl md:text-5xl font-bold mb-3 sm:mb-4">
               Your AI Career Companion for <span className="gradient-text">Kenya's Job Market</span>
             </h1>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
