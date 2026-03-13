@@ -27,7 +27,7 @@ export function useConversations(userId: string | null) {
     setLoading(true);
 
     // Delete expired first
-    await supabase.rpc("delete_expired_conversations").catch(() => {});
+    try { await supabase.rpc("delete_expired_conversations"); } catch { /* ignore */ }
 
     const { data } = await supabase
       .from("conversations")
