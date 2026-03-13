@@ -438,7 +438,7 @@ const Landing = () => {
               <Sparkles className="w-4 h-4" />
               AI-Powered Career Guidance
             </div>
-            <h1 className="text-4xl lg:text-5xl font-bold mb-4 leading-tight gradient-text">
+            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-bold mb-4 leading-tight gradient-text">
               Your Future Career Starts Here
             </h1>
             <p className="text-lg text-muted-foreground">
