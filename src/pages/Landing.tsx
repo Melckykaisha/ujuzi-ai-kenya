@@ -430,7 +430,7 @@ const Landing = () => {
       </div>
 
       {/* Right Side - Value Proposition Panel */}
-      <div className="w-full lg:w-1/2 bg-gradient-to-br from-primary/10 via-primary/5 to-background flex items-center justify-center p-8 lg:p-12">
+      <div className="w-full lg:w-1/2 bg-gradient-to-br from-primary/10 via-primary/5 to-background flex items-center justify-center p-4 sm:p-8 lg:p-12">
         <div className="max-w-xl">
           {/* Compelling Headline */}
           <div className="mb-8">
