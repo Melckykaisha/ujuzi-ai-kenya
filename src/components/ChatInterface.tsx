@@ -388,9 +388,10 @@ const ChatInterface = forwardRef<ChatInterfaceRef, ChatInterfaceProps>(({ isFull
         <div className="p-4 border-t border-border space-y-3">
           <div className="flex gap-2 flex-wrap">
             {quickActions.map((action) => (
-              <Button key={action.action} variant="outline" size="sm" onClick={() => handleQuickAction(action.action)} disabled={isTyping} className="btn-hover-lift">
-                <action.icon className="mr-2 h-4 w-4" />
-                {action.label}
+              <Button key={action.action} variant="outline" size="sm" onClick={() => handleQuickAction(action.action)} disabled={isTyping} className="btn-hover-lift text-xs sm:text-sm">
+                <action.icon className="mr-1 sm:mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <span className="hidden sm:inline">{action.label}</span>
+                <span className="sm:hidden">{action.label.split(' ').slice(0, 2).join(' ')}</span>
               </Button>
             ))}
           </div>
