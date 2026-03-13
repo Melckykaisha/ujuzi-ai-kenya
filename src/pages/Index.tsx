@@ -58,7 +58,7 @@ Please provide detailed, actionable advice tailored to my background.`;
             <h1 className="text-2xl sm:text-4xl md:text-5xl font-bold mb-3 sm:mb-4">
               Your AI Career Companion for <span className="gradient-text">Kenya's Job Market</span>
             </h1>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            <p className="text-sm sm:text-lg text-muted-foreground max-w-2xl mx-auto">
               Get personalized career guidance, skill assessments, and learning recommendations tailored to Kenya's growing opportunities.
             </p>
           </div>
