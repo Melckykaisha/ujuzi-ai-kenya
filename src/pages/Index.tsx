@@ -72,9 +72,9 @@ Please provide detailed, actionable advice tailored to my background.`;
             {/* Chat Interface */}
             <div 
               className={`transition-all duration-300 ${
-                isFullFocus 
-                  ? 'col-span-1 h-[calc(100vh-140px)]' 
-                  : 'lg:col-span-2 h-[calc(100vh-280px)]'
+              isFullFocus 
+                ? 'col-span-1 h-[calc(100vh-120px)] sm:h-[calc(100vh-140px)]' 
+                : 'lg:col-span-2 h-[60vh] sm:h-[calc(100vh-280px)]'
               }`} 
               data-chat-interface
             >
