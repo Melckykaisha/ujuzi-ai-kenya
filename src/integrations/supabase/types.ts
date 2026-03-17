@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      activity_logs: {
+        Row: {
+          action: string
+          created_at: string
+          details: string | null
+          id: string
+          user_id: string
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          details?: string | null
+          id?: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          details?: string | null
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       careers: {
         Row: {
           category: string | null
@@ -123,6 +147,7 @@ export type Database = {
           interests: string[]
           skills: string[]
           skills_with_proficiency: Json | null
+          status: string
           target_industry: string | null
           timeframe: string | null
           university: string | null
@@ -141,6 +166,7 @@ export type Database = {
           interests?: string[]
           skills?: string[]
           skills_with_proficiency?: Json | null
+          status?: string
           target_industry?: string | null
           timeframe?: string | null
           university?: string | null
@@ -159,6 +185,7 @@ export type Database = {
           interests?: string[]
           skills?: string[]
           skills_with_proficiency?: Json | null
+          status?: string
           target_industry?: string | null
           timeframe?: string | null
           university?: string | null
@@ -249,7 +276,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_delete_user: {
+        Args: { _target_user_id: string }
+        Returns: undefined
+      }
+      admin_get_activity_logs: { Args: { _limit?: number }; Returns: Json }
       admin_get_stats: { Args: never; Returns: Json }
+      admin_get_users: { Args: never; Returns: Json }
+      admin_set_user_status: {
+        Args: { _status: string; _target_user_id: string }
+        Returns: undefined
+      }
       delete_expired_conversations: { Args: never; Returns: undefined }
       has_role: {
         Args: {
@@ -257,6 +294,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      log_activity: {
+        Args: { _action: string; _details?: string }
+        Returns: undefined
       }
     }
     Enums: {
