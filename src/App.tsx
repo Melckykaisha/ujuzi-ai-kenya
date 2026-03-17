@@ -13,6 +13,7 @@ import Learning from "./pages/Learning";
 import Profile from "./pages/Profile";
 import ProfileBuilder from "./pages/ProfileBuilder";
 import Settings from "./pages/Settings";
+import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
