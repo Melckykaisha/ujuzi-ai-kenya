@@ -111,6 +111,7 @@ const ChatInterface = forwardRef<ChatInterfaceRef, ChatInterfaceProps>(({ isFull
       const title = messageText.slice(0, 60).replace(/\n/g, ' ') || "New Conversation";
       convId = await createConversation(title);
       setActiveConversationId(convId);
+      supabase.rpc("log_activity", { _action: "conversation_started", _details: title });
     }
 
     const userMessage = {

@@ -231,6 +231,7 @@ const Profile = () => {
       });
 
       setIsEditDialogOpen(false);
+      supabase.rpc("log_activity", { _action: "profile_updated", _details: "Profile updated via edit dialog" });
       toast({
         title: "Success",
         description: "Profile updated successfully",
