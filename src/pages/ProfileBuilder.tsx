@@ -350,6 +350,9 @@ const ProfileBuilder = () => {
         return;
       }
 
+      // Log activity
+      await supabase.rpc("log_activity", { _action: "profile_created", _details: "Profile completed via onboarding" });
+
       toast({
         title: "Profile Complete!",
         description: "Your career profile has been created successfully.",
