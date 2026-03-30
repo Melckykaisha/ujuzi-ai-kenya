@@ -372,9 +372,10 @@ const Landing = () => {
                         type="email" 
                         placeholder="john@example.com" 
                         value={email}
-                        onChange={(e) => { setEmail(e.target.value); clearError(); }}
+                        onChange={(e) => { setEmail(e.target.value); clearError(); setEmailError(null); }}
                         required 
                       />
+                      {emailError && <p className="text-sm text-destructive">{emailError}</p>}
                     </div>
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
