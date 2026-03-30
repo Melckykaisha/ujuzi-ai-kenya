@@ -306,6 +306,7 @@ const Landing = () => {
 
   const handleSignUp = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!validateEmail(email)) return;
     setLastAction('signup');
     setRetryCount(0);
     await performSignUp();
