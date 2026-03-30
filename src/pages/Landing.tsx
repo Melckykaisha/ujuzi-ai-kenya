@@ -102,6 +102,34 @@ const getErrorMessage = (error: any): { title: string; description: string; canR
   };
 };
 
+const ALLOWED_EMAIL_DOMAINS = [
+  "gmail.com", "googlemail.com",
+  "yahoo.com", "yahoo.co.uk", "yahoo.co.ke", "yahoo.fr", "yahoo.de",
+  "outlook.com", "hotmail.com", "live.com", "msn.com",
+  "icloud.com", "me.com", "mac.com",
+  "protonmail.com", "proton.me",
+  "zoho.com",
+  "aol.com",
+  "yandex.com", "yandex.ru",
+  "mail.com",
+  "gmx.com", "gmx.net",
+  "tutanota.com", "tuta.io",
+  "fastmail.com",
+  "ujuzi.com",
+];
+
+const isValidEmailDomain = (email: string): boolean => {
+  const domain = email.split("@")[1]?.toLowerCase();
+  if (!domain) return false;
+  // Allow known providers + any .ac.ke / .edu / .edu.xx educational domains
+  if (ALLOWED_EMAIL_DOMAINS.includes(domain)) return true;
+  if (domain.endsWith(".edu") || domain.endsWith(".ac.ke") || domain.endsWith(".edu.ke")) return true;
+  // Allow corporate/org domains (has at least one dot and not a single-word TLD)
+  const parts = domain.split(".");
+  if (parts.length >= 2 && parts[0].length >= 2) return true;
+  return false;
+};
+
 const Landing = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -112,10 +140,24 @@ const Landing = () => {
   const [authError, setAuthError] = useState<{ title: string; description: string; canRetry: boolean } | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [lastAction, setLastAction] = useState<'signin' | 'signup' | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
 
   const MAX_RETRIES = 3;
 
   const clearError = () => setAuthError(null);
+
+  const validateEmail = (value: string): boolean => {
+    setEmailError(null);
+    if (!value.includes("@")) {
+      setEmailError("Please enter a valid email address.");
+      return false;
+    }
+    if (!isValidEmailDomain(value)) {
+      setEmailError("Please use a valid email provider (e.g. Gmail, Outlook, Yahoo).");
+      return false;
+    }
+    return true;
+  };
 
   const handleRetry = async () => {
     if (retryCount >= MAX_RETRIES) {
@@ -201,6 +243,7 @@ const Landing = () => {
 
   const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!validateEmail(email)) return;
     setLastAction('signin');
     setRetryCount(0);
     await performSignIn();
@@ -263,6 +306,7 @@ const Landing = () => {
 
   const handleSignUp = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!validateEmail(email)) return;
     setLastAction('signup');
     setRetryCount(0);
     await performSignUp();
@@ -328,9 +372,10 @@ const Landing = () => {
                         type="email" 
                         placeholder="john@example.com" 
                         value={email}
-                        onChange={(e) => { setEmail(e.target.value); clearError(); }}
+                        onChange={(e) => { setEmail(e.target.value); clearError(); setEmailError(null); }}
                         required 
                       />
+                      {emailError && <p className="text-sm text-destructive">{emailError}</p>}
                     </div>
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
@@ -388,9 +433,10 @@ const Landing = () => {
                         type="email" 
                         placeholder="john@example.com" 
                         value={email}
-                        onChange={(e) => { setEmail(e.target.value); clearError(); }}
+                        onChange={(e) => { setEmail(e.target.value); clearError(); setEmailError(null); }}
                         required 
                       />
+                      {emailError && <p className="text-sm text-destructive">{emailError}</p>}
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="signup-password">Password</Label>
