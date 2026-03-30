@@ -243,6 +243,7 @@ const Landing = () => {
 
   const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!validateEmail(email)) return;
     setLastAction('signin');
     setRetryCount(0);
     await performSignIn();
