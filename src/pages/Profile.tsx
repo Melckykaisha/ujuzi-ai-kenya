@@ -305,7 +305,7 @@ const Profile = () => {
                     <Button variant="default" className="btn-hover-lift" onClick={handleEditClick}>
                       Edit Profile
                     </Button>
-                    <Button variant="outline" className="btn-hover-lift">
+                    <Button variant="outline" className="btn-hover-lift" onClick={handleExportHistory}>
                       <Download className="mr-2 h-4 w-4" />
                       Export History
                     </Button>
