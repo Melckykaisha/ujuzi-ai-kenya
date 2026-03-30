@@ -108,6 +108,50 @@ const Profile = () => {
     fetchProfile();
   }, [navigate, toast]);
 
+  const handleExportHistory = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      // Fetch conversations with messages
+      const { data: conversations } = await supabase
+        .from("conversations")
+        .select("id, title, created_at, expires_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+
+      const conversationsWithMessages = await Promise.all(
+        (conversations || []).map(async (conv) => {
+          const { data: messages } = await supabase
+            .from("conversation_messages")
+            .select("sender, message_text, created_at")
+            .eq("conversation_id", conv.id)
+            .order("created_at", { ascending: true });
+          return { ...conv, messages: messages || [] };
+        })
+      );
+
+      const exportData = {
+        exported_at: new Date().toISOString(),
+        profile: userProfile,
+        conversations: conversationsWithMessages,
+      };
+
+      const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ujuzi-history-${new Date().toISOString().split("T")[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+
+      toast({ title: "Exported", description: "Your profile and conversation history has been downloaded." });
+    } catch (error) {
+      console.error("Export error:", error);
+      toast({ title: "Export failed", description: "Could not export your history.", variant: "destructive" });
+    }
+  };
+
   const handleEditClick = () => {
     if (userProfile) {
       setEditData({
