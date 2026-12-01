@@ -226,4 +226,4 @@ Built with [Lovable](https://lovable.dev), [Supabase](https://supabase.com) and 
 
 ## License
 
-Add a license (for example MIT) or state "All rights reserved."
+ "All rights reserved."
